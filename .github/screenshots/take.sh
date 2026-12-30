@@ -144,6 +144,65 @@ wait_for_text "sorted by"
 sleep 10
 shot library
 
+# The menu of a library. Opens it with the remote, and taps the entries by their name
+tap_text() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    local spot
+    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
+    adb shell input tap $spot
+    sleep 1
+}
+open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "sorted by"; sleep 6; }
+open_menu() { press UP; press LEFT LEFT LEFT LEFT LEFT LEFT; press CENTER; wait_for_text "Suggestions"; }
+
+open_library library
+open_menu
+shot menu-movies
+press DOWN DOWN; press CENTER
+wait_for_text "Favorites from"
+sleep 5
+shot menu-favorites
+tap_text "Favorites"
+wait_for_text "Suggestions"
+tap_text "Collections"
+wait_for_text "from 'Collections'"
+sleep 5
+shot menu-collections
+tap_text "Collections"
+wait_for_text "Suggestions"
+tap_text "Playlists"
+wait_for_text "No playlists yet"
+shot menu-playlists-empty
+# Back goes to the library, not through every view
+adb shell input keyevent BACK
+wait_for_text "from 'Movies'"
+
+for view in Suggestions Genres Studios; do
+    open_library library
+    open_menu
+    tap_text "$view"
+    sleep 8
+    shot "menu-$(echo "$view" | tr '[:upper:]' '[:lower:]')"
+done
+wait_for_text "Lantern Pictures"
+press RIGHT; press CENTER
+wait_for_text "from 'Northlight'"
+sleep 5
+shot menu-studio
+
+open_library shows
+open_menu
+shot menu-shows
+tap_text "Episodes"
+wait_for_text "from 'Episodes'"
+sleep 5
+shot menu-episodes
+open_library shows
+open_menu
+tap_text "Suggestions"
+sleep 8
+shot menu-shows-suggestions
+
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6

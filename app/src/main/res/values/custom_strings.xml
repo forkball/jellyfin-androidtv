@@ -6,4 +6,12 @@
     <string name="custom_more_info" translatable="false">More info</string>
     <string name="custom_previous_title" translatable="false">Previous title</string>
     <string name="custom_next_title" translatable="false">Next title</string>
+    <string name="custom_shows" translatable="false">Shows</string>
+    <string name="custom_suggestions" translatable="false">Suggestions</string>
+    <string name="custom_studios" translatable="false">Studios</string>
+    <string name="custom_networks" translatable="false">Networks</string>
+    <string name="custom_no_favorites" translatable="false">No favorites yet</string>
+    <string name="custom_no_collections" translatable="false">No collections yet</string>
+    <string name="custom_no_playlists" translatable="false">No playlists yet</string>
+    <string name="custom_load_failed" translatable="false">Unable to load: %1$s</string>
 </resources>

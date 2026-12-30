@@ -38,6 +38,9 @@ import org.jellyfin.androidtv.constant.ImageType;
 import org.jellyfin.androidtv.constant.PosterSize;
 import org.jellyfin.androidtv.constant.QueryType;
 import org.jellyfin.androidtv.custom.LibraryGridKt;
+import org.jellyfin.androidtv.custom.library.LibraryMenuKt;
+import org.jellyfin.androidtv.custom.library.LibraryView;
+import org.jellyfin.androidtv.custom.library.LibraryViewKt;
 import org.jellyfin.androidtv.data.model.FilterOptions;
 import org.jellyfin.androidtv.data.querying.GetUserViewsRequest;
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
@@ -51,6 +54,7 @@ import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher;
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter;
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapterHelperKt;
+import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.presentation.CardPresenter;
 import org.jellyfin.androidtv.ui.presentation.HorizontalGridPresenter;
 import org.jellyfin.androidtv.util.CoroutineUtils;
@@ -82,6 +86,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private final static int CHUNK_SIZE_MINIMUM = 25;
 
     private String mainTitle;
+    // The part of the library to show. Only the library itself remembers its filters and sorting.
+    private LibraryView mView = LibraryView.ITEMS;
+    private String mStudioId;
+    private ItemSortBy mViewSortBy = ItemSortBy.SORT_NAME;
     private FragmentActivity mActivity;
     private BaseRowItem mCurrentItem;
     private CompositeClickedListener mClickedListener = new CompositeClickedListener();
@@ -118,6 +126,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private final Lazy<PreferencesRepository> preferencesRepository = inject(PreferencesRepository.class);
     private final Lazy<CustomMessageRepository> customMessageRepository = inject(CustomMessageRepository.class);
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
+    private final Lazy<NavigationRepository> navigationRepository = inject(NavigationRepository.class);
     private final Lazy<KeyProcessor> keyProcessor = inject(KeyProcessor.class);
     private final Lazy<ApiClient> api = inject(ApiClient.class);
 
@@ -146,12 +155,15 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         mFolder = Json.Default.decodeFromString(BaseItemDto.Companion.serializer(), getArguments().getString(Extras.Folder));
         mParentId = mFolder.getId();
-        mainTitle = mFolder.getName();
+        mView = LibraryView.fromName(getArguments().getString(LibraryViewKt.EXTRA_LIBRARY_VIEW));
+        mStudioId = getArguments().getString(LibraryViewKt.EXTRA_STUDIO_ID);
+        mainTitle = mView == LibraryView.ITEMS ? mFolder.getName() : getString(mView.getLabel(mFolder.getCollectionType()));
+        if (mStudioId != null) mainTitle = getArguments().getString(LibraryViewKt.EXTRA_STUDIO_NAME, mainTitle);
         mCardFocusScale = getResources().getFraction(R.fraction.card_scale_focus, 1, 1);
 
         sortOptions = new HashMap<>();
         {
-            boolean isTvShows = mFolder.getCollectionType() == CollectionType.TVSHOWS;
+            boolean isTvShows = mFolder.getCollectionType() == CollectionType.TVSHOWS && mView != LibraryView.EPISODES;
 
             sortOptions.put(0, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
             if (isTvShows) {
@@ -173,6 +185,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                     sortOptions.put(7, new SortOption(getString(R.string.lbl_runtime), ItemSortBy.RUNTIME, SortOrder.ASCENDING));
                 }
             }
+        }
+
+        if (mView == LibraryView.EPISODES) {
+            // The name of an episode starts with its number, so keep the episodes of a show together
+            mViewSortBy = ItemSortBy.SERIES_SORT_NAME;
+            sortOptions.put(0, new SortOption(getString(R.string.lbl_name), ItemSortBy.SERIES_SORT_NAME, SortOrder.ASCENDING));
         }
 
         setupQueries();
@@ -203,7 +221,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private void onLibraryPreferencesLoaded(LibraryPreferences preferences) {
         libraryPreferences = preferences;
         mPosterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
-        mImageType = libraryPreferences.get(LibraryPreferences.Companion.getImageType());
+        mImageType = getImageType();
         mGridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
         if (mGridDirection.equals(GridDirection.VERTICAL))
@@ -215,6 +233,16 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         setAutoCardGridValues();
         binding.statusText.setText(null);
         showGrid();
+    }
+
+    private ImageType getImageType() {
+        // Episodes only have wide images
+        if (mView == LibraryView.EPISODES) return ImageType.THUMB;
+        return libraryPreferences.get(LibraryPreferences.Companion.getImageType());
+    }
+
+    private ItemSortBy getSortBy() {
+        return mView == LibraryView.ITEMS ? libraryPreferences.get(LibraryPreferences.Companion.getSortBy()) : mViewSortBy;
     }
 
     private void showGrid() {
@@ -596,7 +624,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             }
         }
 
-        setRowDef(new BrowseRowDef("", BrowsingUtils.createBrowseGridItemsRequest(mFolder), CHUNK_SIZE_MINIMUM, false, true));
+        setRowDef(new BrowseRowDef("", LibraryViewKt.createLibraryViewRequest(mFolder, mView, mStudioId), CHUNK_SIZE_MINIMUM, false, true));
     }
 
     @Override
@@ -609,7 +637,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         }
 
         PosterSize posterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
-        ImageType imageType = libraryPreferences.get(LibraryPreferences.Companion.getImageType());
+        ImageType imageType = getImageType();
         GridDirection gridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
         if (mImageType != imageType || mPosterSizeSetting != posterSizeSetting || mGridDirection != gridDirection || mDirty) {
@@ -699,14 +727,18 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mDirty = false;
 
         FilterOptions filters = new FilterOptions();
-        filters.setFavoriteOnly(libraryPreferences.get(LibraryPreferences.Companion.getFilterFavoritesOnly()));
-        filters.setUnwatchedOnly(libraryPreferences.get(LibraryPreferences.Companion.getFilterUnwatchedOnly()));
+        if (mView == LibraryView.ITEMS) {
+            filters.setFavoriteOnly(libraryPreferences.get(LibraryPreferences.Companion.getFilterFavoritesOnly()));
+            filters.setUnwatchedOnly(libraryPreferences.get(LibraryPreferences.Companion.getFilterUnwatchedOnly()));
+        } else {
+            filters.setFavoriteOnly(mView == LibraryView.FAVORITES);
+        }
 
         mAdapter.setRetrieveFinishedListener(new EmptyResponse(getLifecycle()) {
             @Override
             public void onResponse() {
                 if (!isActive()) return;
-                setStatusText(mFolder.getName());
+                setStatusText(mView == LibraryView.FAVORITES ? mFolder.getName() : mainTitle);
                 if (mCurrentItem == null) { // don't mess-up pos via loadMoreItemsIfNeeded
                     setItem(null);
                     updateCounter(mAdapter.getTotalItems() > 0 ? 1 : 0);
@@ -719,7 +751,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                         if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
                             return;
 
-                        binding.title.setText(mFolder.getName());
+                        binding.title.setText(mView == LibraryView.ITEMS ? mainTitle : getString(mView.getEmptyText()));
                     }, 500);
                 } else if (mGridView != null) {
                     mGridView.setFocusable(true);
@@ -737,7 +769,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             buildAdapter();
         }
 
-        mAdapter.setSortBy(getSortOption(libraryPreferences.get(LibraryPreferences.Companion.getSortBy())));
+        mAdapter.setSortBy(getSortOption(getSortBy()));
         mAdapter.Retrieve();
     }
 
@@ -748,6 +780,11 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private ImageButton mLetterButton;
 
     private void updateDisplayPrefs() {
+        if (mView != LibraryView.ITEMS) {
+            mViewSortBy = mAdapter.getSortBy();
+            return;
+        }
+
         CoroutineUtils.runOnLifecycle(getLifecycle(), (coroutineScope, continuation) -> {
             libraryPreferences.set(LibraryPreferences.Companion.getFilterFavoritesOnly(), mAdapter.getFilters().isFavoriteOnly());
             libraryPreferences.set(LibraryPreferences.Companion.getFilterUnwatchedOnly(), mAdapter.getFilters().isUnwatchedOnly());
@@ -761,6 +798,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         //Add tools
         int size = Utils.convertDpToPixel(requireContext(), 26);
 
+        if (mStudioId == null) LibraryMenuKt.addLibraryMenu(binding.toolBar, mFolder, mView, navigationRepository.getValue());
+
         mSortButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
         mSortButton.setImageResource(R.drawable.ic_sort);
         mSortButton.setMaxHeight(size);
@@ -772,7 +811,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 PopupMenu sortMenu = new PopupMenu(getActivity(), binding.toolBar, Gravity.END);
                 for (Map.Entry<Integer, SortOption> entry : sortOptions.entrySet()) {
                     MenuItem item = sortMenu.getMenu().add(0, entry.getKey(), entry.getKey(), entry.getValue().name);
-                    item.setChecked(entry.getValue().value.equals(libraryPreferences.get(LibraryPreferences.Companion.getSortBy())));
+                    item.setChecked(entry.getValue().value.equals(getSortBy()));
                 }
                 sortMenu.getMenu().setGroupCheckable(0, true, true);
                 sortMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -792,7 +831,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         binding.toolBar.addView(mSortButton);
 
-        if (mRowDef.getQueryType() == QueryType.Items) {
+        if (mRowDef.getQueryType() == QueryType.Items && mView != LibraryView.COLLECTIONS && mView != LibraryView.PLAYLISTS) {
             mUnwatchedButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
             mUnwatchedButton.setImageResource(R.drawable.ic_unwatch);
             mUnwatchedButton.setActivated(mAdapter.getFilters().isUnwatchedOnly());
@@ -834,7 +873,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             }
         });
         mFavoriteButton.setContentDescription(getString(R.string.lbl_favorite));
-        binding.toolBar.addView(mFavoriteButton);
+        if (mView != LibraryView.FAVORITES) binding.toolBar.addView(mFavoriteButton);
 
         JumplistPopup jumplistPopup = new JumplistPopup();
         mLetterButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
