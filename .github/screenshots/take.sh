@@ -177,19 +177,13 @@ shot menu-playlists-empty
 adb shell input keyevent BACK
 wait_for_text "from 'Movies'"
 
-for view in Suggestions Genres Studios; do
+for view in Suggestions Genres; do
     open_library library
     open_menu
     tap_text "$view"
     sleep 8
     shot "menu-$(echo "$view" | tr '[:upper:]' '[:lower:]')"
 done
-wait_for_text "Lantern Pictures"
-press RIGHT; press CENTER
-wait_for_text "from 'Northlight'"
-sleep 5
-shot menu-studio
-
 open_library shows
 open_menu
 shot menu-shows

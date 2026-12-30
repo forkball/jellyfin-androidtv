@@ -88,7 +88,6 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private String mainTitle;
     // The part of the library to show. Only the library itself remembers its filters and sorting.
     private LibraryView mView = LibraryView.ITEMS;
-    private String mStudioId;
     private ItemSortBy mViewSortBy = ItemSortBy.SORT_NAME;
     private FragmentActivity mActivity;
     private BaseRowItem mCurrentItem;
@@ -156,9 +155,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mFolder = Json.Default.decodeFromString(BaseItemDto.Companion.serializer(), getArguments().getString(Extras.Folder));
         mParentId = mFolder.getId();
         mView = LibraryView.fromName(getArguments().getString(LibraryViewKt.EXTRA_LIBRARY_VIEW));
-        mStudioId = getArguments().getString(LibraryViewKt.EXTRA_STUDIO_ID);
         mainTitle = mView == LibraryView.ITEMS ? mFolder.getName() : getString(mView.getLabel(mFolder.getCollectionType()));
-        if (mStudioId != null) mainTitle = getArguments().getString(LibraryViewKt.EXTRA_STUDIO_NAME, mainTitle);
         mCardFocusScale = getResources().getFraction(R.fraction.card_scale_focus, 1, 1);
 
         sortOptions = new HashMap<>();
@@ -624,7 +621,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             }
         }
 
-        setRowDef(new BrowseRowDef("", LibraryViewKt.createLibraryViewRequest(mFolder, mView, mStudioId), CHUNK_SIZE_MINIMUM, false, true));
+        setRowDef(new BrowseRowDef("", LibraryViewKt.createLibraryViewRequest(mFolder, mView), CHUNK_SIZE_MINIMUM, false, true));
     }
 
     @Override
@@ -798,7 +795,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         //Add tools
         int size = Utils.convertDpToPixel(requireContext(), 26);
 
-        if (mStudioId == null) LibraryMenuKt.addLibraryMenu(binding.toolBar, mFolder, mView, navigationRepository.getValue());
+        LibraryMenuKt.addLibraryMenu(binding.toolBar, mFolder, mView, navigationRepository.getValue());
 
         mSortButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
         mSortButton.setImageResource(R.drawable.ic_sort);

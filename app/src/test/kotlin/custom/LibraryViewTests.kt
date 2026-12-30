@@ -30,22 +30,12 @@ class LibraryViewTests : FunSpec({
 
 	test("views request their own type of item") {
 		val shows = library(CollectionType.TVSHOWS)
-		fun types(view: LibraryView) = createLibraryViewRequest(shows, view, null).includeItemTypes.orEmpty()
+		fun types(view: LibraryView) = createLibraryViewRequest(shows, view).includeItemTypes.orEmpty()
 
 		types(LibraryView.ITEMS).shouldContainExactly(BaseItemKind.SERIES)
 		types(LibraryView.EPISODES).shouldContainExactly(BaseItemKind.EPISODE)
 		types(LibraryView.COLLECTIONS).shouldContainExactly(BaseItemKind.BOX_SET)
 		types(LibraryView.PLAYLISTS).shouldContainExactly(BaseItemKind.PLAYLIST)
-	}
-
-	test("a studio only shows its own titles from the library") {
-		val movies = library(CollectionType.MOVIES)
-		val studio = UUID.randomUUID()
-		val request = createLibraryViewRequest(movies, LibraryView.STUDIOS, studio.toString())
-
-		request.parentId shouldBe movies.id
-		request.studioIds.orEmpty().shouldContainExactly(studio)
-		request.includeItemTypes.orEmpty().shouldContainExactly(BaseItemKind.MOVIE)
 	}
 
 	test("an unknown view is the library itself") {

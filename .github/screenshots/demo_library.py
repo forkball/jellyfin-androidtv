@@ -16,7 +16,6 @@ MOVIES = [
     ("Iron Meridian", 2015, "Action"), ("Letters to Vega", 2017, "Drama"), ("The Long Weekend of Mr. Abernathy", 2014, "Comedy"),
 ]
 SHOWS = [("Northbound", 2022, "Drama"), ("Station Eleven Oh Five", 2020, "Mystery"), ("Fold", 2023, "Science Fiction")]
-STUDIOS = ["Lantern Pictures", "Northlight", "Paper Boat Films", "Quarry Road"]
 PLOT = "An invented story for screenshots. It runs long enough to wrap over a few lines, so the page shows how it handles a longer description."
 
 
@@ -75,7 +74,7 @@ def main(root):
         folder = root / "movies" / f"{title} ({year})"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{title} ({year}).mkv").write_bytes(clip.read_bytes())
-        nfo(folder / "movie.nfo", "movie", title=title, year=year, premiered=f"{year}-05-0{index % 9 + 1}", plot=PLOT, genre=genre, studio=STUDIOS[index % 4],
+        nfo(folder / "movie.nfo", "movie", title=title, year=year, premiered=f"{year}-05-0{index % 9 + 1}", plot=PLOT, genre=genre,
             mpaa=["PG", "PG-13", "R"][index % 3], rating=round(6 + index % 4 * .7, 1), criticrating=60 + index * 3)
         art(folder / "poster.jpg", title, (600, 900), title)
         art(folder / "backdrop.jpg", title, (1920, 1080), title, text=False)
@@ -85,7 +84,7 @@ def main(root):
     for title, year, genre in SHOWS:
         folder = root / "shows" / f"{title} ({year})"
         folder.mkdir(parents=True, exist_ok=True)
-        nfo(folder / "tvshow.nfo", "tvshow", title=title, year=year, premiered=f"{year}-01-05", plot=PLOT, genre=genre, studio="Channel Fictional", mpaa="TV-14", rating=8.1)
+        nfo(folder / "tvshow.nfo", "tvshow", title=title, year=year, premiered=f"{year}-01-05", plot=PLOT, genre=genre, mpaa="TV-14", rating=8.1)
         art(folder / "poster.jpg", title, (600, 900), title)
         art(folder / "backdrop.jpg", title, (1920, 1080), title, text=False)
         for season in (1, 2):
