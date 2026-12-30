@@ -83,6 +83,7 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private var currentItem: BaseRowItem? = null
 	private var currentRow: ListRow? = null
 	private var justLoaded = true
+	private val waitingGenres = ArrayDeque<BaseItemDto>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -97,12 +98,12 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			val featuredItems = async { featured.load() }
 			val continueItems = async { continueWatching.load() }
 			val watchlistItems = async { watchlist.load() }
-			val genres = async { loadGenres() }
 
 			featured.show(featuredItems.await())
 			showTitles(continueItems.await(), watchlistItems.await())
 			addRow(getString(R.string.lbl_latest), createRecentlyAddedRequest(library), ChangeTriggerType.LibraryUpdated)
-			for (genre in genres.await()) addRow(genre.name.orEmpty(), createGenreRequest(library, genre))
+			waitingGenres.addAll(loadGenres())
+			addGenreRows(selectedPosition)
 		}
 		featured.startMoving()
 
@@ -122,6 +123,15 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private fun addRow(title: String, request: GetItemsRequest, vararg reloadAfter: ChangeTriggerType) {
 		HomeFragmentBrowseRowDefRow(BrowseRowDef(title, request, ROW_SIZE, false, true, arrayOf(*reloadAfter)))
 			.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter)
+	}
+
+	/** Adds the rows of genres shortly before they scroll into view, because each of them loads its own titles. */
+	private fun addGenreRows(position: Int) {
+		while (waitingGenres.isNotEmpty() && rowsAdapter.size() - position.coerceAtLeast(0) <= ROWS_AHEAD) {
+			val genre = waitingGenres.removeFirst()
+			Timber.i("Adding the row of a genre, ${waitingGenres.size} left")
+			addRow(genre.name.orEmpty(), createGenreRequest(library, genre))
+		}
 	}
 
 	private fun showTitles(continueItems: List<BaseItemDto>?, watchlistItems: List<BaseItemDto>?) {
@@ -158,6 +168,9 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			backgroundService.setBackground(item.baseItem)
 		}
 		// Rows report that nothing is selected while they are loading. Keep the background then
+
+		// Not right away, because the list can not change while it is selecting a row
+		if (row != null) view?.post { addGenreRows(rowsAdapter.indexOf(row)) }
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -205,7 +218,9 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	}
 
 	private companion object {
-		const val ROW_SIZE = 30
+		// More titles are loaded when moving through a row
+		const val ROW_SIZE = 15
+		const val ROWS_AHEAD = 3
 		const val WIDE_CARD_HEIGHT = 100
 		val REFRESH_DELAY = 1.5.seconds
 	}

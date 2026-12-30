@@ -42,6 +42,7 @@ wait_for_text() {
 
 press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 1; }
 
+adb logcat -G 16M
 adb logcat -c
 
 # Taps something by its name
@@ -143,8 +144,18 @@ adb shell input keyevent DPAD_CENTER
 wait_for_text "Continue watching"
 sleep 10
 shot library-home-movies
+genre_rows() { adb logcat -d | grep -c "Adding the row of a genre" || true; }
+# The library has 9 genres. Their rows are added while moving down
+at_start=$(genre_rows)
 for row in continue watchlist added genre; do adb shell input keyevent DPAD_DOWN; sleep 3; shot "library-home-movies-$row"; done
-for _ in 1 2 3 4; do adb shell input keyevent DPAD_UP; done
+for _ in $(seq 9); do adb shell input keyevent DPAD_DOWN; sleep 1; done
+sleep 3
+shot library-home-movies-last
+at_end=$(genre_rows)
+echo "Genre rows at the start: $at_start, at the end: $at_end"
+[ "$at_start" -le 2 ] || { echo "The rows of genres do not wait" >&2; exit 1; }
+[ "$at_end" = 9 ] || { echo "Not every genre was added" >&2; exit 1; }
+for _ in $(seq 13); do adb shell input keyevent DPAD_UP; done
 adb shell input keyevent BACK
 wait_for_text "More info"
 
