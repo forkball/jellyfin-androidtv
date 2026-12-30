@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
+import androidx.leanback.widget.BaseGridView
 import androidx.leanback.widget.ClassPresenterSelector
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.OnItemViewClickedListener
@@ -66,6 +67,7 @@ import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.UserDataChangedMessage
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyListener {
@@ -119,9 +121,6 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				.addClassPresenter(ListRow::class.java, PositionableListRowPresenter())
 				.addClassPresenter(FeaturedRow::class.java, featuredRowPresenter)
 		)
-
-		// Keep the selected row on top, so there are no cut off leftovers of the row before it
-		setAlignment(0)
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			val currentUser = withTimeout(30.seconds) {
@@ -221,6 +220,14 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 		// Subscribe to Audio messages
 		mediaManager.addAudioEventListener(this)
+	}
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+
+		// Keep the selected row and its title on top, so there are no cut off leftovers of the row before it
+		setAlignment((ROW_TITLE_HEIGHT * resources.displayMetrics.density).roundToInt())
+		verticalGridView?.windowAlignment = BaseGridView.WINDOW_ALIGN_LOW_EDGE
 	}
 
 	override fun onKey(v: View?, keyCode: Int, event: KeyEvent?): Boolean {
@@ -333,9 +340,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				currentItem = null
 				currentRow = null
 				backgroundService.setBackground(row.current)
-			} else if (row == null && featuredRow != null) {
-				// Nothing is selected while the rows are loading, keep the artwork of the featured title
-				currentItem = null
+			} else if (item == null && featuredRow != null && (row == null || row !== adapter.get(selectedPosition))) {
+				// Rows without items also report that nothing is selected while they are loading, even when another row is selected
+				return
 			} else if (item !is BaseRowItem) {
 				currentItem = null
 				//fill in default background
@@ -355,5 +362,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private companion object {
 		// Home should not wait long for the featured titles
 		val FEATURED_TIMEOUT = 4.seconds
+
+		// The part of the title in dp that does not fit in the space above the cards
+		const val ROW_TITLE_HEIGHT = 24
 	}
 }

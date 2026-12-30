@@ -66,6 +66,34 @@ shot library
 adb shell input keyevent BACK
 wait_for_text "Show another"
 
+open
+wait_for_text "Television"
+sleep 12
+adb shell input keyevent DPAD_UP; sleep 2
+adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
+adb shell input keyevent DPAD_CENTER
+wait_for_text "from 'Shows'"
+sleep 6
+shot library-tv
+
+# Playing a show, when there is one in the picks
+open
+wait_for_text "Show another"
+sleep 12
+adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
+for _ in $(seq 6); do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    if adb shell cat /sdcard/ui.xml | grep -qF "TV-14"; then
+        shot home-show
+        adb shell input keyevent DPAD_LEFT; adb shell input keyevent DPAD_LEFT; sleep 1
+        adb shell input keyevent DPAD_CENTER; sleep 10
+        adb shell input keyevent DPAD_UP; sleep 2
+        shot home-show-play
+        break
+    fi
+    adb shell input keyevent DPAD_CENTER; sleep 3
+done
+
 # The buttons of the featured title
 open
 wait_for_text "Show another"
