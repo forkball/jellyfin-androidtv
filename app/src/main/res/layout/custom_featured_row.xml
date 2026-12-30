@@ -70,11 +70,16 @@
             android:drawableStart="@drawable/ic_info"
             android:text="@string/custom_more_info" />
 
-        <TextView
+        <ImageView
+            android:id="@+id/featured_previous"
+            style="@style/CustomFeaturedArrow"
+            android:contentDescription="@string/custom_previous_title"
+            android:src="@drawable/custom_previous" />
+
+        <ImageView
             android:id="@+id/featured_next"
-            style="@style/CustomFeaturedButton"
-            android:layout_marginStart="10dp"
-            android:drawableStart="@drawable/ic_next"
-            android:text="@string/custom_show_another" />
+            style="@style/CustomFeaturedArrow"
+            android:contentDescription="@string/custom_next_title"
+            android:src="@drawable/custom_next" />
     </LinearLayout>
 </LinearLayout>

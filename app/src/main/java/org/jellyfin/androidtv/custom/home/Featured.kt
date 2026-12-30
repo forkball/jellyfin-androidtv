@@ -17,6 +17,9 @@ fun getFeaturedItems(ids: List<UUID>, items: Collection<BaseItemDto>): List<Base
 /** Gets the position after [index], going back to the start at the end. */
 fun getNextIndex(index: Int, count: Int) = if (count > 0) (index + 1) % count else 0
 
+/** Gets the position before [index], going to the end at the start. */
+fun getPreviousIndex(index: Int, count: Int) = if (count > 0) (index - 1 + count) % count else 0
+
 private fun formatRunTime(ticks: Long): String {
 	val minutes = ticks / TICKS_PER_MINUTE
 	val hours = minutes / MINUTES_PER_HOUR

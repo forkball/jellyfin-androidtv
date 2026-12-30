@@ -7,7 +7,7 @@ import org.jellyfin.androidtv.custom.home.FeaturedRow
 import org.jellyfin.androidtv.custom.home.getFeaturedItems
 import org.jellyfin.androidtv.custom.home.getFeaturedMeta
 import org.jellyfin.androidtv.custom.home.getNextIndex
-import org.jellyfin.androidtv.custom.nav.areAllInNav
+import org.jellyfin.androidtv.custom.home.getPreviousIndex
 import org.jellyfin.androidtv.custom.nav.getNavLibraries
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -36,7 +36,10 @@ class FeaturedTests : FunSpec({
 		getFeaturedItems(listOf(b.id, noArtwork.id, a.id, UUID.randomUUID()), listOf(a, b, noArtwork)) shouldBe listOf(b, a)
 	}
 
-	test("the next title goes back to the start") {
+	test("the arrows go around at both ends") {
+		getPreviousIndex(0, 3) shouldBe 2
+		getPreviousIndex(2, 3) shouldBe 1
+		getPreviousIndex(0, 0) shouldBe 0
 		getNextIndex(0, 3) shouldBe 1
 		getNextIndex(2, 3) shouldBe 0
 		getNextIndex(0, 0) shouldBe 0
@@ -70,7 +73,5 @@ class FeaturedTests : FunSpec({
 		val music = item(BaseItemKind.USER_VIEW, collectionType = CollectionType.MUSIC)
 
 		getNavLibraries(listOf(shows, music, movies)) shouldBe listOf(movies, shows)
-		areAllInNav(listOf(shows, movies)) shouldBe true
-		areAllInNav(listOf(shows, music, movies)) shouldBe false
 	}
 })

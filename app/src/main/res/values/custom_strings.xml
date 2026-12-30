@@ -4,5 +4,6 @@
     <string name="custom_television" translatable="false">Television</string>
     <string name="custom_resume" translatable="false">Resume</string>
     <string name="custom_more_info" translatable="false">More info</string>
-    <string name="custom_show_another" translatable="false">Show another</string>
+    <string name="custom_previous_title" translatable="false">Previous title</string>
+    <string name="custom_next_title" translatable="false">Next title</string>
 </resources>

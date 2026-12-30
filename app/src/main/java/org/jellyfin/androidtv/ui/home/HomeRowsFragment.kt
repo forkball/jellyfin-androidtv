@@ -36,7 +36,6 @@ import org.jellyfin.androidtv.constant.QueryType
 import org.jellyfin.androidtv.custom.home.FeaturedRepository
 import org.jellyfin.androidtv.custom.home.FeaturedRow
 import org.jellyfin.androidtv.custom.home.FeaturedRowPresenter
-import org.jellyfin.androidtv.custom.nav.areAllInNav
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.repository.NotificationsRepository
@@ -142,8 +141,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			// Actually add the sections
 			for (section in homesections) when (section) {
 				HomeSectionType.LATEST_MEDIA -> rows.add(helper.loadRecentlyAdded(userViews))
-				HomeSectionType.LIBRARY_TILES_SMALL -> if (!areAllInNav(userViews)) rows.add(HomeFragmentViewsRow(small = false))
-				HomeSectionType.LIBRARY_BUTTONS -> if (!areAllInNav(userViews)) rows.add(HomeFragmentViewsRow(small = true))
+				// The libraries are in the top bar
+				HomeSectionType.LIBRARY_TILES_SMALL, HomeSectionType.LIBRARY_BUTTONS -> Unit
 				HomeSectionType.RESUME -> rows.add(helper.loadResumeVideo())
 				HomeSectionType.RESUME_AUDIO -> rows.add(helper.loadResumeAudio())
 				HomeSectionType.RESUME_BOOK -> Unit // Books are not (yet) supported

@@ -64,7 +64,7 @@ wait_for_text "sorted by"
 sleep 10
 shot library
 adb shell input keyevent BACK
-wait_for_text "Show another"
+wait_for_text "More info"
 
 open
 wait_for_text "Television"
@@ -76,42 +76,52 @@ wait_for_text "from 'Shows'"
 sleep 6
 shot library-tv
 
-# Playing a show, when there is one in the picks
-open
-wait_for_text "Show another"
-sleep 12
-adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
-for _ in $(seq 6); do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-    if adb shell cat /sdcard/ui.xml | grep -qF "TV-14"; then
-        shot home-show
-        adb shell input keyevent DPAD_LEFT; adb shell input keyevent DPAD_LEFT; sleep 1
-        adb shell input keyevent DPAD_CENTER; sleep 10
-        adb shell input keyevent DPAD_UP; sleep 2
-        shot home-show-play
-        break
-    fi
-    adb shell input keyevent DPAD_CENTER; sleep 3
-done
+press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 1; }
 
-# The buttons of the featured title
+# Playing a show. The picks are random, so look for one a few times
+find_show() {
+    for _ in $(seq 4); do
+        open
+        wait_for_text "More info"
+        sleep 8
+        press RIGHT RIGHT RIGHT
+        for _ in $(seq 6); do
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            if adb shell cat /sdcard/ui.xml | grep -qF "TV-14"; then return; fi
+            press CENTER
+            sleep 2
+        done
+    done
+    echo "No show in the picks" >&2
+    return 1
+}
+find_show
+shot home-show
+press LEFT LEFT LEFT
+press CENTER; sleep 10
+press UP; sleep 1
+shot home-show-play
+
+# The arrows go to the next title and back
 open
-wait_for_text "Show another"
-sleep 12
-adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
-adb shell input keyevent DPAD_CENTER; sleep 5
-shot home-another
-adb shell input keyevent DPAD_LEFT; sleep 1
-adb shell input keyevent DPAD_CENTER; sleep 8
+wait_for_text "More info"
+sleep 10
+press RIGHT RIGHT RIGHT
+press CENTER; sleep 4
+shot home-next
+press LEFT
+press CENTER; sleep 4
+shot home-previous
+press LEFT
+press CENTER; sleep 8
 shot home-more-info
 adb shell input keyevent BACK
-wait_for_text "Show another"
+wait_for_text "More info"
 sleep 5
 shot home-after-back
-adb shell input keyevent DPAD_LEFT; adb shell input keyevent DPAD_LEFT; sleep 1
-adb shell input keyevent DPAD_CENTER; sleep 10
+press LEFT LEFT
+press CENTER; sleep 10
 shot home-play
-if ! adb shell dumpsys media_session | grep -A 40 "$app" | grep -q "state=PLAYING"; then echo "Note: no playing media session found"; fi
 
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"

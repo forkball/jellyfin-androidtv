@@ -18,9 +18,6 @@ fun getNavLibraries(libraries: Collection<BaseItemDto>) = navTypes.flatMap { typ
 	libraries.filter { it.collectionType == type }
 }
 
-/** Whether every library can be opened from the top bar, so Home does not need to list them again. */
-fun areAllInNav(libraries: Collection<BaseItemDto>) = libraries.all { it.collectionType in navTypes }
-
 /** Remembers the libraries in the top bar, so they are there right away on the next screen. */
 class NavLibrariesRepository(
 	private val userViewsRepository: UserViewsRepository,

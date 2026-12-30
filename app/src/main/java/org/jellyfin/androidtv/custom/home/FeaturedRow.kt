@@ -27,6 +27,10 @@ class FeaturedRow(items: List<BaseItemDto>) : Row() {
 		index = getNextIndex(index, items.size)
 	}
 
+	fun showPrevious() {
+		index = getPreviousIndex(index, items.size)
+	}
+
 	/** Replaces the items and stays on the same title when it is still there. */
 	fun update(newItems: List<BaseItemDto>) {
 		if (newItems.isEmpty()) return
@@ -56,6 +60,7 @@ class FeaturedRowPresenter(
 		private val meta = view.findViewById<TextView>(R.id.featured_meta)
 		private val overview = view.findViewById<TextView>(R.id.featured_overview)
 		private val play = view.findViewById<TextView>(R.id.featured_play)
+		private val previous = view.findViewById<View>(R.id.featured_previous)
 		private val next = view.findViewById<View>(R.id.featured_next)
 		private var row: FeaturedRow? = null
 		private var shownId: UUID? = null
@@ -63,13 +68,15 @@ class FeaturedRowPresenter(
 		init {
 			play.setOnClickListener { row?.let { onPlay(it.current) } }
 			view.findViewById<View>(R.id.featured_open).setOnClickListener { row?.let { onOpen(it.current) } }
-			next.setOnClickListener {
-				row?.let {
-					it.showNext()
-					show(it)
-					onShow(it.current)
-				}
-			}
+			previous.setOnClickListener { change(FeaturedRow::showPrevious) }
+			next.setOnClickListener { change(FeaturedRow::showNext) }
+		}
+
+		private fun change(action: FeaturedRow.() -> Unit) {
+			val row = row ?: return
+			row.action()
+			show(row)
+			onShow(row.current)
 		}
 
 		fun show(newRow: FeaturedRow) {
@@ -93,6 +100,7 @@ class FeaturedRowPresenter(
 
 			val isInProgress = (item.userData?.playbackPositionTicks ?: 0) > 0
 			play.setText(if (isInProgress) R.string.custom_resume else R.string.lbl_play)
+			previous.isVisible = newRow.items.size > 1
 			next.isVisible = newRow.items.size > 1
 		}
 	}
