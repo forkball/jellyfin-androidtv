@@ -224,7 +224,8 @@ is_selected "Favorites"
 shot empty-favorites
 press CENTER
 wait_for_text 'text="Browse"'
-tap_text "Collections"
+# With the remote, because nothing is selected after a tap
+press DOWN DOWN DOWN; press CENTER
 wait_for_text "No collections yet"
 is_selected "Collections"
 shot empty-collections
