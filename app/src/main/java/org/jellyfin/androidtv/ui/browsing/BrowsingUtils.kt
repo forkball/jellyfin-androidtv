@@ -5,6 +5,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.custom.libraryGridFields
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
@@ -316,11 +317,13 @@ object BrowsingUtils {
 		if (parent.type == BaseItemKind.USER_VIEW || parent.type == BaseItemKind.COLLECTION_FOLDER) {
 			return when (parent.collectionType) {
 				CollectionType.MOVIES -> baseRequest.copy(
+					fields = libraryGridFields,
 					includeItemTypes = setOf(BaseItemKind.MOVIE),
 					recursive = true,
 				)
 
 				CollectionType.TVSHOWS -> baseRequest.copy(
+					fields = libraryGridFields,
 					includeItemTypes = setOf(BaseItemKind.SERIES),
 					recursive = true,
 				)

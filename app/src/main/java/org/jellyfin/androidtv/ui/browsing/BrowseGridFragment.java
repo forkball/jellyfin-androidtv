@@ -37,6 +37,7 @@ import org.jellyfin.androidtv.constant.GridDirection;
 import org.jellyfin.androidtv.constant.ImageType;
 import org.jellyfin.androidtv.constant.PosterSize;
 import org.jellyfin.androidtv.constant.QueryType;
+import org.jellyfin.androidtv.custom.LibraryGridKt;
 import org.jellyfin.androidtv.data.model.FilterOptions;
 import org.jellyfin.androidtv.data.querying.GetUserViewsRequest;
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
@@ -72,6 +73,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import kotlin.Lazy;
+import kotlinx.coroutines.Job;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.serialization.json.Json;
 import timber.log.Timber;
@@ -949,14 +951,22 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
             backgroundService.getValue().setBackground(mCurrentItem.getBaseItem());
             setItem(mCurrentItem);
+
+            // The library itself is loaded without media details, so get them for the selected item only
+            BaseItemDto item = mCurrentItem.getBaseItem();
+            mMediaSourceJob = LibraryGridKt.loadMediaSource(BrowseGridFragment.this, api.getValue(), item, mediaSource ->
+                InfoLayoutHelper.addInfoRow(requireContext(), item, mediaSource, binding.infoRow, true));
         }
     };
+
+    private Job mMediaSourceJob = null;
 
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
         @Override
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
             mHandler.removeCallbacks(mDelayedSetItem);
+            if (mMediaSourceJob != null) mMediaSourceJob.cancel(null);
             if (!(item instanceof BaseRowItem)) {
                 mCurrentItem = null;
                 binding.title.setText(mainTitle);

@@ -15,6 +15,7 @@ import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.auth.repository.UserRepositoryImpl
+import org.jellyfin.androidtv.custom.IMAGE_ACCEPT_HEADER
 import org.jellyfin.androidtv.data.eventhandling.SocketHandler
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
@@ -116,7 +117,13 @@ val appModule = module {
 
 		@OptIn(ExperimentalCoilApi::class)
 		OkHttpNetworkFetcherFactory(
-			callFactory = { okHttpFactory.createClient(httpClientOptions) },
+			callFactory = {
+				okHttpFactory.createClient(httpClientOptions).newBuilder()
+					.addInterceptor { chain ->
+						chain.proceed(chain.request().newBuilder().header("Accept", IMAGE_ACCEPT_HEADER).build())
+					}
+					.build()
+			},
 			connectivityChecker = ::createCoilConnectivityChecker,
 		)
 	}
