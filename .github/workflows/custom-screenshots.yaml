@@ -38,7 +38,10 @@ jobs:
         run: |
           if [ -n "$KEYSTORE" ]; then mkdir -p ~/.android; echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore; fi
       - name: Assemble APKs
-        run: ./gradlew :app:assembleTv :app:assembleDebug -Pjellyfin.version=0.20.3
+        # One after the other, because optimizing the first one needs a lot of memory
+        run: |
+          ./gradlew :app:assembleTv -Pjellyfin.version=0.20.3 -Dorg.gradle.jvmargs=-Xmx5g
+          ./gradlew :app:assembleDebug -Pjellyfin.version=0.20.3 -Dorg.gradle.jvmargs=-Xmx5g
       - name: Upload app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
