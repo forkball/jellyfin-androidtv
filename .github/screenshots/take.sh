@@ -44,6 +44,15 @@ press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 
 
 adb logcat -c
 
+# Taps something by its name
+tap_text() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    local spot
+    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
+    adb shell input tap $spot
+    sleep 1
+}
+
 # Opens the first page of a library
 open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "More info"; sleep 6; }
 
@@ -152,13 +161,6 @@ adb shell input keyevent DPAD_DOWN; sleep 4
 shot library-home-shows-row
 
 # The menu of a library. Opens it with the remote, and taps the entries by their name
-tap_text() {
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-    local spot
-    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
-    adb shell input tap $spot
-    sleep 1
-}
 # Opens the menu of a library in the top bar
 open_top_menu() {
     press UP
@@ -211,6 +213,28 @@ sleep 6
 shot movie
 }
 
+# Pages without titles select the library menu, not the filters
+empty_shots() {
+python3 .github/screenshots/clear_lists.py http://localhost:8096 "$session"
+is_selected() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml | grep -oE '<node [^>]*>' | grep 'focused="true"' | grep -qF "text=\"$1\"" || { shot failed; echo "'$1' is not selected" >&2; exit 1; }
+}
+open_library library
+press UP; press RIGHT; press CENTER
+wait_for_text 'text="Collections"'
+press DOWN DOWN; press CENTER
+wait_for_text "No favorites yet"
+is_selected "Favorites"
+shot empty-favorites
+press CENTER
+wait_for_text 'text="Browse"'
+tap_text "Collections"
+wait_for_text "No collections yet"
+is_selected "Collections"
+shot empty-collections
+}
+
 # The pages of titles
 details_shots() {
 # Adding a show to an empty watchlist brings up its row
@@ -245,7 +269,7 @@ shot series
 case $part in
     home) home_shots ;;
     library) library_shots ;;
-    details) details_shots ;;
+    details) details_shots; empty_shots ;;
 esac
 
 if adb logcat -d | grep -A 30 "FATAL EXCEPTION"; then echo "The app crashed" >&2; exit 1; fi

@@ -750,15 +750,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 }
                 mLetterButton.setVisibility(ItemSortBy.SORT_NAME.equals(mAdapter.getSortBy()) ? View.VISIBLE : View.GONE);
                 if (mAdapter.getItemsLoaded() == 0) {
-                    binding.toolBar.requestFocus();
-                    mGridView.setFocusable(false);
-                    mHandler.postDelayed(() -> {
-                        if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
-                            return;
-
-                        binding.title.setText(mView == LibraryView.ITEMS ? mainTitle : getString(mView.getEmptyText()));
-                    }, 500);
+                    showEmpty();
                 } else if (mGridView != null) {
+                    binding.toolBar.setVisibility(View.VISIBLE);
                     mGridView.setFocusable(true);
                     mGridView.requestFocus();
                 }
@@ -767,6 +761,28 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mAdapter.setFilters(filters);
 
         updateAdapter();
+    }
+
+    private void showEmpty() {
+        // Without a filter to turn off there is nothing to do here, so offer the other views of the library
+        FilterOptions filters = mAdapter.getFilters();
+        boolean isFiltered = filters != null && (filters.isUnwatchedOnly() || (filters.isFavoriteOnly() && mView != LibraryView.FAVORITES));
+        boolean hasLetter = mAdapter.getStartLetter() != null && !mAdapter.getStartLetter().isEmpty();
+        if (!isFiltered && !hasLetter && binding.libraryMenu.getChildCount() > 0) {
+            binding.libraryMenu.requestFocus();
+            binding.toolBar.setVisibility(View.GONE);
+        } else {
+            binding.toolBar.setVisibility(View.VISIBLE);
+            binding.toolBar.requestFocus();
+        }
+
+        mGridView.setFocusable(false);
+        mHandler.postDelayed(() -> {
+            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+                return;
+
+            binding.title.setText(mView == LibraryView.ITEMS ? mainTitle : getString(mView.getEmptyText()));
+        }, 500);
     }
 
     public void loadGrid() {
@@ -973,6 +989,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 mAdapter.remove(mCurrentItem);
                 mAdapter.setTotalItems(mAdapter.getTotalItems() - 1);
                 updateCounter(mAdapter.indexOf(mCurrentItem));
+                if (mAdapter.size() == 0) showEmpty();
             }
             return null;
         });
