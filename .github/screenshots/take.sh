@@ -102,6 +102,21 @@ press CENTER; sleep 10
 press UP; sleep 1
 shot home-show-play
 
+# The featured title moves on by itself after 10 seconds without input, and not while the remote is used
+featured() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; x=sys.stdin.read(); n=[m for m in re.findall(r"<node [^>]*>", x) if re.search(r"featured_(title|logo|meta)\"", m)]; print(sorted(re.findall(r"(?:text|content-desc)=\"([^\"]+)\"", " ".join(n))))'; }
+open
+wait_for_text "More info"
+sleep 3
+press RIGHT
+first=$(featured)
+for _ in $(seq 7); do press RIGHT; press LEFT; done
+held=$(featured)
+sleep 13
+moved=$(featured)
+echo "Featured: $first, while using the remote: $held, after waiting: $moved"
+[ "$first" = "$held" ] || { echo "The featured title changed while the remote was used" >&2; exit 1; }
+[ "$first" != "$moved" ] || { echo "The featured title did not move on" >&2; exit 1; }
+
 # The arrows go to the next title and back
 open
 wait_for_text "More info"

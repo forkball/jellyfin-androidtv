@@ -116,6 +116,12 @@ class MainActivity : FragmentActivity() {
 		}
 	}
 
+	override fun onUserInteraction() {
+		super.onUserInteraction()
+
+		interactionTrackerViewModel.notifyUserInput()
+	}
+
 	// Forward key events to fragments
 
 	private fun Fragment.onKeyEvent(keyCode: Int, event: KeyEvent?): Boolean {

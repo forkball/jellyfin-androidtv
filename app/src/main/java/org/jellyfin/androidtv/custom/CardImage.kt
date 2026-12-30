@@ -18,6 +18,19 @@ private const val IMAGE_QUALITY = 96
 /** WebP images are smaller than JPEG. The server only sends them to apps that ask for them. */
 const val IMAGE_ACCEPT_HEADER = "image/webp,image/*,*/*;q=0.8"
 
+/** The width of a full screen background. Our server prepares this one too. */
+private const val BACKDROP_WIDTH = 1920
+
+/** Gets the url of a full screen background, which is often much larger than the screen when it is not resized. */
+fun JellyfinImage.getBackdropUrl(api: ApiClient): String = api.imageApi.getItemImageUrl(
+	itemId = item,
+	imageType = type,
+	tag = tag,
+	imageIndex = index,
+	fillWidth = BACKDROP_WIDTH,
+	quality = IMAGE_QUALITY,
+)
+
 data class CardImageSize(val width: Int, val height: Int)
 
 /** Gets the size to request for a card of [cardWidth] pixels wide, rounded up to a shared width. */

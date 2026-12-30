@@ -45,6 +45,10 @@ class InteractionTrackerViewModel(
 	private val _screensaverVisible = MutableStateFlow(false)
 	val visible get() = _screensaverVisible.asStateFlow()
 
+	// Changes with each press of a button
+	private val _userInteractions = MutableStateFlow(0)
+	val userInteractions get() = _userInteractions.asStateFlow()
+
 	private val _keepScreenOn = MutableStateFlow(inAppEnabled)
 	val keepScreenOn get() = _keepScreenOn.asStateFlow()
 
@@ -87,6 +91,11 @@ class InteractionTrackerViewModel(
 
 	fun notifyStart(item: BaseItemDto) {
 		if (item.type == BaseItemKind.EPISODE) isWatchingEpisodes = true
+	}
+
+	/** Every press of a button, also the ones that are handled by a view. */
+	fun notifyUserInput() {
+		_userInteractions.value++
 	}
 
 	fun notifyInteraction(canCancel: Boolean, userInitiated: Boolean) {

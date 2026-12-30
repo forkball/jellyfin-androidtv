@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -44,6 +45,7 @@ import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.ui.GridButton
+import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.browsing.CompositeClickedListener
 import org.jellyfin.androidtv.ui.browsing.CompositeSelectedListener
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
@@ -86,6 +88,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val keyProcessor by inject<KeyProcessor>()
 	private val featuredRepository by inject<FeaturedRepository>()
 	private val playbackHelper by inject<PlaybackHelper>()
+	private val interactionTracker by inject<InteractionTrackerViewModel>()
 
 	private val helper by lazy { HomeFragmentHelper(requireContext(), userRepository, userPreferences) }
 
@@ -217,6 +220,18 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			}
 		}
 
+		// Move on to the next featured title when the remote was not used for a while
+		lifecycleScope.launch {
+			lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+				interactionTracker.userInteractions.collectLatest {
+					while (true) {
+						delay(FEATURED_DURATION)
+						showNextFeatured()
+					}
+				}
+			}
+		}
+
 		// Subscribe to Audio messages
 		mediaManager.addAudioEventListener(this)
 	}
@@ -279,6 +294,17 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				else rowAdapter?.ReRetrieveIfNeeded()
 			}
 		}
+	}
+
+	private fun showNextFeatured() {
+		val row = featuredRow ?: return
+		// Only when it can be seen, and not behind a dialog or the screensaver
+		if (row.items.size < 2 || adapter.get(selectedPosition) !== row) return
+		if (view?.hasWindowFocus() != true || interactionTracker.visible.value) return
+
+		row.showNext()
+		featuredRowPresenter.refresh(row)
+		backgroundService.setBackground(row.current)
 	}
 
 	private suspend fun refreshFeatured() {
@@ -361,6 +387,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private companion object {
 		// Home should not wait long for the featured titles
 		val FEATURED_TIMEOUT = 4.seconds
+
+		// How long a featured title stays when the remote is not used
+		val FEATURED_DURATION = 10.seconds
 
 		// The part of the title in dp that does not fit in the space above the cards
 		const val ROW_TITLE_HEIGHT = 24
