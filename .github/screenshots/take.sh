@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Signs the debug app in to the demo server on a running TV emulator and takes screenshots.
-# Usage: take.sh <apk> <session.json> <output folder>
+# Usage: take.sh <apk> <session.json> <output folder> <home|library|details>
 set -euo pipefail
 
-apk=$1 session=$2 out=$3
+apk=$1 session=$2 out=$3 part=$4
 app=org.jellyfin.androidtv.debug
 start=$app/org.jellyfin.androidtv.ui.startup.StartupActivity
 value() { python3 -c 'import json,sys,uuid; v=json.load(open(sys.argv[1]))[sys.argv[2]]; print(uuid.UUID(v) if sys.argv[3:] else v)' "$session" "$@"; }
@@ -40,7 +40,14 @@ wait_for_text() {
     return 1
 }
 
+press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 1; }
+
 adb logcat -c
+
+# Opens the first page of a library
+open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "More info"; sleep 6; }
+
+home_shots() {
 open
 wait_for_text "Movies"
 sleep 12
@@ -51,32 +58,6 @@ adb shell input keyevent DPAD_DOWN; sleep 4
 shot home-row-3
 adb shell input keyevent DPAD_UP; adb shell input keyevent DPAD_UP; sleep 4
 shot home-up-again
-
-# The top bar opens a library
-open
-wait_for_text "Television"
-sleep 12
-adb shell input keyevent DPAD_UP; sleep 2
-adb shell input keyevent DPAD_RIGHT; sleep 2
-shot home-top-bar
-adb shell input keyevent DPAD_CENTER
-wait_for_text "sorted by"
-sleep 10
-shot library
-adb shell input keyevent BACK
-wait_for_text "More info"
-
-open
-wait_for_text "Television"
-sleep 12
-adb shell input keyevent DPAD_UP; sleep 2
-adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
-adb shell input keyevent DPAD_CENTER
-wait_for_text "from 'Shows'"
-sleep 6
-shot library-tv
-
-press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 1; }
 
 # Playing a show. The picks are random, so look for one a few times
 find_show() {
@@ -138,20 +119,133 @@ press LEFT LEFT
 press CENTER; sleep 10
 shot home-play
 
-open --es ItemId "$(value library)" --ez ItemIsUserView true
-# The titles in the grid are part of the posters, so wait for the status line
-wait_for_text "sorted by"
-sleep 10
-shot library
 
+}
+
+library_shots() {
+# The top bar opens a library
+open
+wait_for_text "Television"
+sleep 12
+adb shell input keyevent DPAD_UP; sleep 2
+adb shell input keyevent DPAD_RIGHT; sleep 2
+shot home-top-bar
+adb shell input keyevent DPAD_CENTER
+wait_for_text "Continue watching"
+sleep 10
+shot library-home-movies
+for row in continue watchlist added genre; do adb shell input keyevent DPAD_DOWN; sleep 3; shot "library-home-movies-$row"; done
+for _ in 1 2 3 4; do adb shell input keyevent DPAD_UP; done
+adb shell input keyevent BACK
+wait_for_text "More info"
+
+open
+wait_for_text "Television"
+sleep 12
+adb shell input keyevent DPAD_UP; sleep 2
+adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
+adb shell input keyevent DPAD_CENTER
+wait_for_text "Continue watching"
+sleep 6
+shot library-home-shows
+adb shell input keyevent DPAD_DOWN; sleep 4
+shot library-home-shows-row
+
+# The menu of a library. Opens it with the remote, and taps the entries by their name
+tap_text() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    local spot
+    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
+    adb shell input tap $spot
+    sleep 1
+}
+# Opens the menu of a library in the top bar
+open_top_menu() {
+    press UP
+    if [ "$1" = shows ]; then press RIGHT RIGHT; else press RIGHT; fi
+    press CENTER
+    wait_for_text 'text="Collections"'
+}
+# Opens the menu of a grid from the poster on the left
+open_grid_menu() { press UP; press CENTER; wait_for_text 'text="Collections"'; }
+
+open_library library
+open_top_menu movies
+shot menu-movies
+press DOWN; press CENTER
+wait_for_text "from 'Movies'"
+sleep 6
+shot library
+open_grid_menu
+shot menu-grid
+tap_text "Collections"
+wait_for_text "from 'Collections'"
+sleep 5
+shot menu-collections
+open_grid_menu
+tap_text "Favorites"
+wait_for_text "Favorites from"
+sleep 5
+shot menu-favorites
+# Back goes to the first page, not through every view
+adb shell input keyevent BACK
+wait_for_text "More info"
+sleep 3
+shot library-home-after-back
+
+open_library shows
+open_top_menu shows
+shot menu-shows
+tap_text "All shows"
+wait_for_text "from 'Shows'"
+sleep 5
+shot library-tv
+open_grid_menu
+tap_text "Episodes"
+wait_for_text "from 'Episodes'"
+sleep 5
+shot menu-episodes
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6
 shot movie
+}
+
+# The pages of titles
+details_shots() {
+# Adding a show to an empty watchlist brings up its row
+open_library shows
+if adb shell cat /sdcard/ui.xml | grep -qF 'text="Watchlist"'; then echo "The watchlist should be empty" >&2; exit 1; fi
+press RIGHT; press CENTER
+wait_for_text "Add to watchlist"
+sleep 4
+press RIGHT RIGHT RIGHT
+shot watchlist-add
+press CENTER
+wait_for_text "Remove from watchlist"
+press CENTER
+wait_for_text "Add to watchlist"
+press CENTER
+wait_for_text "Remove from watchlist"
+shot watchlist-remove
+adb shell input keyevent BACK
+wait_for_text "More info"
+sleep 6
+press DOWN DOWN; sleep 3
+wait_for_text 'text="Watchlist"'
+shot watchlist-row
 
 open --es ItemId "$(value series)"
 wait_for_text "invented story"
 sleep 6
 shot series
+}
+
+# Each part can run on an emulator of their own
+case $part in
+    home) home_shots ;;
+    library) library_shots ;;
+    details) details_shots ;;
+esac
 
 if adb logcat -d | grep -A 30 "FATAL EXCEPTION"; then echo "The app crashed" >&2; exit 1; fi

@@ -6,10 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
-import org.jellyfin.androidtv.data.repository.UserViewsRepository
 import org.jellyfin.androidtv.preference.LibraryPreferences
 import org.jellyfin.androidtv.ui.base.Text
-import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
 import org.jellyfin.androidtv.ui.navigation.LocalRouter
@@ -17,17 +15,13 @@ import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.settings.Routes
 import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.androidtv.ui.settings.composable.SettingsColumn
-import org.koin.compose.koinInject
 import java.util.UUID
 
 @Composable
 fun SettingsLibrariesDisplayScreen(itemId: UUID, displayPreferencesId: String) {
 	val router = LocalRouter.current
-	val userViewsRepository = koinInject<UserViewsRepository>()
 	val item = rememberBaseItemDto(itemId)
 	val libraryPreferences = rememberLibraryPreferences(displayPreferencesId) ?: return
-
-	val allowViewSelection = item != null && userViewsRepository.allowViewSelection(item.collectionType)
 
 	SettingsColumn {
 		item {
@@ -82,18 +76,6 @@ fun SettingsLibrariesDisplayScreen(itemId: UUID, displayPreferencesId: String) {
 					)
 				},
 				modifier = Modifier.focusKey(Routes.LIBRARIES_DISPLAY_GRID)
-			)
-		}
-
-		if (allowViewSelection) item {
-			var enableSmartScreen by rememberPreference(libraryPreferences, LibraryPreferences.enableSmartScreen)
-
-			ListButton(
-				headingContent = { Text(stringResource(R.string.enable_smart_view)) },
-				trailingContent = { Checkbox(checked = enableSmartScreen) },
-				captionContent = { Text(stringResource(R.string.enable_smart_view_description)) },
-				onClick = { enableSmartScreen = !enableSmartScreen },
-				modifier = Modifier.focusKey("enable_smart_view")
 			)
 		}
 	}

@@ -66,10 +66,19 @@ call("POST", f"/UserPlayedItems/{movies[7]['Id']}", userId=user)
 for series in items("Series"):
     first = call("GET", f"/Shows/{series['Id']}/Episodes", userId=user)["Items"][0]
     call("POST", f"/UserPlayedItems/{first['Id']}", userId=user)
+# One show has an episode that is not finished, the others continue with the next one
+call("POST", f"/UserItems/{episodes[1]['Id']}/UserData", {"PlaybackPositionTicks": episodes[1]["RunTimeTicks"] * 45 // 100}, userId=user)
+
+for item in (movies[3], movies[6]):
+    call("POST", f"/UserFavoriteItems/{item['Id']}", userId=user)
+for item in (movies[5], movies[8], movies[10]):
+    call("POST", f"/UserItems/{item['Id']}/Rating", userId=user, likes="true")
+call("POST", "/Collections", name="Rainy Day Movies", ids=",".join(m["Id"] for m in movies[:3]))
 
 info = call("GET", "/System/Info/Public")
 print(json.dumps({
     "server": info["Id"], "version": info["Version"], "user": user, "token": token,
     "movie": movies[2]["Id"], "series": items("Series")[0]["Id"],
+    "shows": next(v["Id"] for v in call("GET", "/UserViews", userId=user)["Items"] if v["Name"] == "Shows"),
     "library": next(v["Id"] for v in call("GET", "/UserViews", userId=user)["Items"] if v["Name"] == "Movies"),
 }))
