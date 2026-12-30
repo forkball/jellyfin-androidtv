@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.widget.ClassPresenterSelector
+import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
@@ -14,11 +15,14 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.constant.ChangeTriggerType
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.constant.Extras
 import org.jellyfin.androidtv.custom.home.FeaturedRow
@@ -28,6 +32,7 @@ import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.ui.browsing.BrowseRowDef
 import org.jellyfin.androidtv.ui.home.HomeFragmentBrowseRowDefRow
+import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter
@@ -41,8 +46,11 @@ import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.extensions.genresApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 /** The rows of [LibraryHomeFragment]. */
 class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
@@ -56,6 +64,12 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private val library by lazy { Json.decodeFromString<BaseItemDto>(requireNotNull(arguments?.getString(Extras.Folder))) }
 	private val featured by lazy { FeaturedSection(this, library) }
 
+	private val cardPresenter = CardPresenter()
+	@Suppress("UNCHECKED_CAST")
+	private val rowsAdapter get() = adapter as MutableObjectAdapter<Row>
+	private var recentRow: ListRow? = null
+	private var recentIds = emptyList<UUID>()
+
 	private var currentItem: BaseRowItem? = null
 	private var currentRow: ListRow? = null
 	private var justLoaded = true
@@ -63,24 +77,22 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		val rowsAdapter = MutableObjectAdapter<Row>(
+		adapter = MutableObjectAdapter<Row>(
 			ClassPresenterSelector()
 				.addClassPresenter(ListRow::class.java, PositionableListRowPresenter())
 				.addClassPresenter(FeaturedRow::class.java, featured.presenter)
 		)
-		adapter = rowsAdapter
 
 		lifecycleScope.launch {
 			val featuredItems = async { featured.load() }
-			val genres = loadGenres()
+			val recentItems = async { loadRecent() }
+			val genres = async { loadGenres() }
 
 			featured.show(featuredItems.await())
-			val cardPresenter = CardPresenter()
-			for (genre in genres) {
-				val request = createGenreRequest(library, genre)
-				HomeFragmentBrowseRowDefRow(BrowseRowDef(genre.name, request, ROW_SIZE, false, true))
-					.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter)
-			}
+			showRecent(recentItems.await().orEmpty())
+			addRow(getString(R.string.custom_watchlist), createWatchlistRequest(library), ChangeTriggerType.MoviePlayback, ChangeTriggerType.TvPlayback)
+			addRow(getString(R.string.lbl_latest), createRecentlyAddedRequest(library), ChangeTriggerType.LibraryUpdated)
+			for (genre in genres.await()) addRow(genre.name.orEmpty(), createGenreRequest(library, genre))
 		}
 		featured.startMoving()
 
@@ -95,6 +107,37 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
 			.onEach { message -> if (message == CustomMessage.RefreshCurrentItem) refreshCurrentItem() }
 			.launchIn(lifecycleScope)
+	}
+
+	private fun addRow(title: String, request: GetItemsRequest, vararg reloadAfter: ChangeTriggerType) {
+		HomeFragmentBrowseRowDefRow(BrowseRowDef(title, request, ROW_SIZE, false, true, arrayOf(*reloadAfter)))
+			.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter)
+	}
+
+	private suspend fun loadRecent(): List<BaseItemDto>? = try {
+		withContext(Dispatchers.IO) { loadRecentlyWatched(api, library) }
+	} catch (error: ApiClientException) {
+		Timber.w(error, "Unable to load the recently watched titles")
+		null
+	}
+
+	private fun showRecent(items: List<BaseItemDto>) {
+		if (items.map { it.id } == recentIds) return
+		recentIds = items.map { it.id }
+
+		// Keep the row itself when there is one, so the selected row does not change
+		val rowItems = items.map { BaseItemDtoBaseRowItem(it, staticHeight = true) }
+		val row = recentRow
+		if (row != null) {
+			(row.adapter as ItemRowAdapter).replaceAll(rowItems, areItemsTheSame = { old, new -> (old as? BaseRowItem)?.itemId == (new as? BaseRowItem)?.itemId })
+		} else if (items.isNotEmpty()) {
+			val rowAdapter = ItemRowAdapter(requireContext(), items, cardPresenter, rowsAdapter, true)
+			rowItems.forEach { rowAdapter.add(it) }
+			recentRow = ListRow(HeaderItem(getString(R.string.custom_recently_watched)), rowAdapter).also {
+				rowAdapter.setRow(it)
+				rowsAdapter.add(if (featured.isShown) 1 else 0, it)
+			}
+		}
 	}
 
 	private suspend fun loadGenres(): List<BaseItemDto> = try {
@@ -153,7 +196,15 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 		}
 
 		refreshCurrentItem()
-		lifecycleScope.launch { featured.refresh() }
+		lifecycleScope.launch {
+			// Give the server a moment to save what was just watched
+			delay(REFRESH_DELAY)
+			featured.refresh()
+			loadRecent()?.let(::showRecent)
+			for (index in 0 until rowsAdapter.size()) {
+				((rowsAdapter.get(index) as? ListRow)?.adapter as? ItemRowAdapter)?.takeIf { it !== recentRow?.adapter }?.ReRetrieveIfNeeded()
+			}
+		}
 	}
 
 	private fun refreshCurrentItem() {
@@ -164,5 +215,6 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 
 	private companion object {
 		const val ROW_SIZE = 30
+		val REFRESH_DELAY = 1.5.seconds
 	}
 }

@@ -27,7 +27,7 @@ import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
 import org.jellyfin.sdk.model.api.BaseItemDto
 
-/** The first page of a movie or show library: a featured title with a row for each genre, in the layout of Home. */
+/** The first page of a movie or show library: a featured title and rows of titles, in the layout of Home. */
 class LibraryHomeFragment : Fragment() {
 	override fun onCreateView(
 		inflater: LayoutInflater,

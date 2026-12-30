@@ -69,6 +69,8 @@ for series in items("Series"):
 
 for item in (movies[3], movies[6]):
     call("POST", f"/UserFavoriteItems/{item['Id']}", userId=user)
+for item in (movies[5], movies[8], movies[10], items("Series")[1]):
+    call("POST", f"/UserItems/{item['Id']}/Rating", userId=user, likes="true")
 call("POST", "/Collections", name="Rainy Day Movies", ids=",".join(m["Id"] for m in movies[:3]))
 
 info = call("GET", "/System/Info/Public")

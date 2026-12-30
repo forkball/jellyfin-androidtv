@@ -8,7 +8,9 @@
     <string name="custom_next_title" translatable="false">Next title</string>
     <string name="custom_all_movies" translatable="false">All movies</string>
     <string name="custom_all_shows" translatable="false">All shows</string>
-    <string name="custom_suggestions" translatable="false">Suggestions</string>
+    <string name="custom_browse" translatable="false">Browse</string>
+    <string name="custom_recently_watched" translatable="false">Recently watched</string>
+    <string name="custom_watchlist" translatable="false">Watchlist</string>
     <string name="custom_no_favorites" translatable="false">No favorites yet</string>
     <string name="custom_no_collections" translatable="false">No collections yet</string>
 </resources>
