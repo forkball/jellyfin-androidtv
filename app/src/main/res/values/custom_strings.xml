@@ -11,6 +11,9 @@
     <string name="custom_browse" translatable="false">Browse</string>
     <string name="custom_recently_watched" translatable="false">Recently watched</string>
     <string name="custom_watchlist" translatable="false">Watchlist</string>
+    <string name="custom_watchlist_add" translatable="false">Add to watchlist</string>
+    <string name="custom_watchlist_remove" translatable="false">Remove from watchlist</string>
+    <string name="custom_watchlist_failed" translatable="false">Unable to change the watchlist</string>
     <string name="custom_no_favorites" translatable="false">No favorites yet</string>
     <string name="custom_no_collections" translatable="false">No collections yet</string>
 </resources>

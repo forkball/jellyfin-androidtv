@@ -152,7 +152,7 @@ shot library-home-shows-row
 tap_text() {
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     local spot
-    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
+    spot=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; m=re.search(r"(?:text|content-desc)=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read()); a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)' "$1")
     adb shell input tap $spot
     sleep 1
 }
@@ -207,6 +207,23 @@ open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6
 shot movie
+
+# Adding a show to an empty watchlist brings up its row
+open_library shows
+if adb shell cat /sdcard/ui.xml | grep -qF 'text="Watchlist"'; then echo "The watchlist should be empty" >&2; exit 1; fi
+press RIGHT; press CENTER
+wait_for_text "Add to watchlist"
+sleep 4
+shot watchlist-add
+tap_text "Add to watchlist"
+wait_for_text "Remove from watchlist"
+shot watchlist-remove
+adb shell input keyevent BACK
+wait_for_text "More info"
+sleep 6
+press DOWN DOWN; sleep 3
+wait_for_text 'text="Watchlist"'
+shot watchlist-row
 
 open --es ItemId "$(value series)"
 wait_for_text "invented story"

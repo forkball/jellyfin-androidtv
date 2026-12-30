@@ -5,7 +5,6 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.widget.ClassPresenterSelector
-import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
@@ -25,6 +24,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.ChangeTriggerType
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.constant.Extras
+import org.jellyfin.androidtv.constant.QueryType
 import org.jellyfin.androidtv.custom.home.FeaturedRow
 import org.jellyfin.androidtv.custom.home.FeaturedSection
 import org.jellyfin.androidtv.data.model.DataRefreshService
@@ -32,7 +32,6 @@ import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.ui.browsing.BrowseRowDef
 import org.jellyfin.androidtv.ui.home.HomeFragmentBrowseRowDefRow
-import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter
@@ -49,7 +48,6 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.koin.android.ext.android.inject
 import timber.log.Timber
-import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 /** The rows of [LibraryHomeFragment]. */
@@ -67,8 +65,8 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private val cardPresenter = CardPresenter()
 	@Suppress("UNCHECKED_CAST")
 	private val rowsAdapter get() = adapter as MutableObjectAdapter<Row>
-	private var recentRow: ListRow? = null
-	private var recentIds = emptyList<UUID>()
+	private val recent by lazy { TitlesRow(getString(R.string.custom_recently_watched), cardPresenter, rowsAdapter) { loadRecentlyWatched(api, library) } }
+	private val watchlist by lazy { TitlesRow(getString(R.string.custom_watchlist), cardPresenter, rowsAdapter) { loadWatchlist(api, library) } }
 
 	private var currentItem: BaseRowItem? = null
 	private var currentRow: ListRow? = null
@@ -85,12 +83,12 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 
 		lifecycleScope.launch {
 			val featuredItems = async { featured.load() }
-			val recentItems = async { loadRecent() }
+			val recentItems = async { recent.load() }
+			val watchlistItems = async { watchlist.load() }
 			val genres = async { loadGenres() }
 
 			featured.show(featuredItems.await())
-			showRecent(recentItems.await().orEmpty())
-			addRow(getString(R.string.custom_watchlist), createWatchlistRequest(library), ChangeTriggerType.MoviePlayback, ChangeTriggerType.TvPlayback)
+			showTitles(recentItems.await(), watchlistItems.await())
 			addRow(getString(R.string.lbl_latest), createRecentlyAddedRequest(library), ChangeTriggerType.LibraryUpdated)
 			for (genre in genres.await()) addRow(genre.name.orEmpty(), createGenreRequest(library, genre))
 		}
@@ -114,30 +112,11 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter)
 	}
 
-	private suspend fun loadRecent(): List<BaseItemDto>? = try {
-		withContext(Dispatchers.IO) { loadRecentlyWatched(api, library) }
-	} catch (error: ApiClientException) {
-		Timber.w(error, "Unable to load the recently watched titles")
-		null
-	}
-
-	private fun showRecent(items: List<BaseItemDto>) {
-		if (items.map { it.id } == recentIds) return
-		recentIds = items.map { it.id }
-
-		// Keep the row itself when there is one, so the selected row does not change
-		val rowItems = items.map { BaseItemDtoBaseRowItem(it, staticHeight = true) }
-		val row = recentRow
-		if (row != null) {
-			(row.adapter as ItemRowAdapter).replaceAll(rowItems, areItemsTheSame = { old, new -> (old as? BaseRowItem)?.itemId == (new as? BaseRowItem)?.itemId })
-		} else if (items.isNotEmpty()) {
-			val rowAdapter = ItemRowAdapter(requireContext(), items, cardPresenter, rowsAdapter, true)
-			rowItems.forEach { rowAdapter.add(it) }
-			recentRow = ListRow(HeaderItem(getString(R.string.custom_recently_watched)), rowAdapter).also {
-				rowAdapter.setRow(it)
-				rowsAdapter.add(if (featured.isShown) 1 else 0, it)
-			}
-		}
+	private fun showTitles(recentItems: List<BaseItemDto>?, watchlistItems: List<BaseItemDto>?) {
+		var position = if (featured.isShown) 1 else 0
+		recent.show(requireContext(), recentItems, position)
+		if (recent.isShown) position++
+		watchlist.show(requireContext(), watchlistItems, position)
 	}
 
 	private suspend fun loadGenres(): List<BaseItemDto> = try {
@@ -200,9 +179,9 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			// Give the server a moment to save what was just watched
 			delay(REFRESH_DELAY)
 			featured.refresh()
-			loadRecent()?.let(::showRecent)
+			showTitles(recent.load(), watchlist.load())
 			for (index in 0 until rowsAdapter.size()) {
-				((rowsAdapter.get(index) as? ListRow)?.adapter as? ItemRowAdapter)?.takeIf { it !== recentRow?.adapter }?.ReRetrieveIfNeeded()
+				((rowsAdapter.get(index) as? ListRow)?.adapter as? ItemRowAdapter)?.takeIf { it.queryType == QueryType.Items }?.ReRetrieveIfNeeded()
 			}
 		}
 	}

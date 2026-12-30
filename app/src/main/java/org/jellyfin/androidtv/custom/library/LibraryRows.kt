@@ -24,10 +24,13 @@ private fun createRequest(library: BaseItemDto) = GetItemsRequest(
 )
 
 /** The titles on the watchlist that are not watched yet. Our web app stores the watchlist as Jellyfin's "like" rating. */
-fun createWatchlistRequest(library: BaseItemDto) = createRequest(library).copy(
-	filters = setOf(ItemFilter.LIKES, ItemFilter.IS_UNPLAYED),
-	sortBy = setOf(ItemSortBy.SORT_NAME),
-)
+suspend fun loadWatchlist(api: ApiClient, library: BaseItemDto): List<BaseItemDto> = api.itemsApi.getItems(
+	createRequest(library).copy(
+		filters = setOf(ItemFilter.LIKES, ItemFilter.IS_UNPLAYED),
+		sortBy = setOf(ItemSortBy.SORT_NAME),
+		enableTotalRecordCount = false,
+	)
+).content.items
 
 /** The titles that were added last. A show also counts as new when it gets new episodes. */
 fun createRecentlyAddedRequest(library: BaseItemDto) = createRequest(library).copy(

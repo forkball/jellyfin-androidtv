@@ -37,6 +37,7 @@ import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.auth.repository.UserRepository;
 import org.jellyfin.androidtv.constant.CustomMessage;
 import org.jellyfin.androidtv.constant.QueryType;
+import org.jellyfin.androidtv.custom.library.WatchlistButtonKt;
 import org.jellyfin.androidtv.data.model.ChapterItemInfo;
 import org.jellyfin.androidtv.data.model.DataRefreshService;
 import org.jellyfin.androidtv.data.model.InfoItem;
@@ -958,6 +959,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mWatchedToggleButton.setActivated(userData.getPlayed());
                 mDetailsOverviewRow.addAction(mWatchedToggleButton);
             }
+
+            if (WatchlistButtonKt.canAddToWatchlist(mBaseItem)) mDetailsOverviewRow.addAction(WatchlistButtonKt.createWatchlistButton(this, mBaseItem, buttonSize));
 
             //Favorite
             favButton = TextUnderButton.create(requireContext(), R.drawable.ic_heart, buttonSize, 2, getString(R.string.lbl_favorite), new View.OnClickListener() {
