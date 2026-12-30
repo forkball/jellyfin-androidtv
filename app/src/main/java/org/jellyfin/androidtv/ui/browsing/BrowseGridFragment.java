@@ -750,14 +750,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         boolean hasLetter = mAdapter.getStartLetter() != null && !mAdapter.getStartLetter().isEmpty();
         EmptyStateKt.showEmptyState(binding, mView, hasFilter || hasLetter);
 
+        binding.title.setText(mainTitle);
         mGridView.setFocusable(false);
-        mHandler.postDelayed(() -> {
-            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) || mAdapter.size() > 0)
-                return;
-
-            // The menu already has the name of the page
-            binding.title.setText(binding.libraryMenu.getChildCount() > 0 ? "" : mainTitle);
-        }, 500);
     }
 
     public void loadGrid() {

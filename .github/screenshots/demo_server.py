@@ -75,6 +75,15 @@ for item in (movies[5], movies[8], movies[10]):
     call("POST", f"/UserItems/{item['Id']}/Rating", userId=user, likes="true")
 call("POST", "/Collections", name="Rainy Day Movies", ids=",".join(m["Id"] for m in movies[:3]))
 
+
+
+def collections():
+    library = next(v["Id"] for v in call("GET", "/UserViews", userId=user)["Items"] if v["Name"] == "Movies")
+    return call("GET", "/Items", userId=user, recursive="true", includeItemTypes="BoxSet", parentId=library)["Items"]
+
+
+wait("collection", collections)
+
 info = call("GET", "/System/Info/Public")
 print(json.dumps({
     "server": info["Id"], "version": info["Version"], "user": user, "token": token,

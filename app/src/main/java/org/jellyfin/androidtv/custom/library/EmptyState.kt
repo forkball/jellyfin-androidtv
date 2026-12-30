@@ -12,13 +12,15 @@ fun showEmptyState(binding: HorizontalGridBrowseBinding, view: LibraryView, isFi
 	binding.emptyHint.isVisible = hint != null
 	if (hint != null) binding.emptyHint.setText(hint)
 	binding.emptyState.isVisible = true
-	binding.counter.isVisible = false
+	// The views that others are positioned next to are not gone, so nothing moves
+	binding.counter.visibility = View.INVISIBLE
 
 	// Without a filter to turn off there is nothing to do here, so offer the other views of the library
 	val hasMenu = binding.libraryMenu.childCount > 0
 	val showFilters = isFiltered || !hasMenu
+	// The menu already has the name of the page
+	binding.title.visibility = if (hasMenu) View.INVISIBLE else View.VISIBLE
 	binding.toolBar.isVisible = showFilters
-	// Not gone, because the grid is positioned above it
 	binding.statusText.visibility = if (showFilters) View.VISIBLE else View.INVISIBLE
 	if (showFilters) binding.toolBar.requestFocus() else binding.libraryMenu.requestFocus()
 }
@@ -26,6 +28,7 @@ fun showEmptyState(binding: HorizontalGridBrowseBinding, view: LibraryView, isFi
 fun hideEmptyState(binding: HorizontalGridBrowseBinding) {
 	binding.emptyState.isVisible = false
 	binding.counter.isVisible = true
+	binding.title.isVisible = true
 	binding.toolBar.isVisible = true
 	binding.statusText.isVisible = true
 }
