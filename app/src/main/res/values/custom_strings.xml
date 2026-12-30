@@ -9,7 +9,6 @@
     <string name="custom_all_movies" translatable="false">All movies</string>
     <string name="custom_all_shows" translatable="false">All shows</string>
     <string name="custom_browse" translatable="false">Browse</string>
-    <string name="custom_recently_watched" translatable="false">Recently watched</string>
     <string name="custom_watchlist" translatable="false">Watchlist</string>
     <string name="custom_watchlist_add" translatable="false">Add to watchlist</string>
     <string name="custom_watchlist_remove" translatable="false">Remove from watchlist</string>

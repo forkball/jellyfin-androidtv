@@ -6,14 +6,12 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.custom.library.LibraryView
 import org.jellyfin.androidtv.custom.library.createLibraryViewRequest
+import org.jellyfin.androidtv.custom.library.getContinueWatching
 import org.jellyfin.androidtv.custom.library.getLibraryViews
-import org.jellyfin.androidtv.custom.library.getRecentSeriesIds
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.MediaType
-import org.jellyfin.sdk.model.api.UserItemDataDto
-import java.time.LocalDateTime
 import java.util.UUID
 
 private fun library(type: CollectionType) = BaseItemDto(
@@ -40,27 +38,19 @@ class LibraryViewTests : FunSpec({
 		types(LibraryView.COLLECTIONS).shouldContainExactly(BaseItemKind.BOX_SET)
 	}
 
-	test("a show is recently watched once, and not when it was never played") {
+	test("continue watching has each show once, with the unfinished episode before the next one") {
 		val first = UUID.randomUUID()
 		val second = UUID.randomUUID()
-		fun episode(series: UUID, isPlayed: Boolean = true) = BaseItemDto(
-			id = UUID.randomUUID(),
-			type = BaseItemKind.EPISODE,
-			mediaType = MediaType.VIDEO,
-			seriesId = series,
-			userData = UserItemDataDto(
-				playbackPositionTicks = 0,
-				playCount = 0,
-				isFavorite = false,
-				played = isPlayed,
-				lastPlayedDate = if (isPlayed) LocalDateTime.of(2024, 1, 1, 0, 0) else null,
-				key = "",
-				itemId = UUID.randomUUID(),
-			),
-		)
+		fun episode(series: UUID) = BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.EPISODE, mediaType = MediaType.VIDEO, seriesId = series)
+		val unfinished = episode(second)
+		val next = episode(first)
 
-		getRecentSeriesIds(listOf(episode(second), episode(first), episode(second), episode(UUID.randomUUID(), false)))
-			.shouldContainExactly(second, first)
+		getContinueWatching(listOf(unfinished), listOf(episode(second), next)).shouldContainExactly(unfinished, next)
+	}
+
+	test("continue watching keeps every movie") {
+		val movies = List(2) { BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.MOVIE, mediaType = MediaType.VIDEO) }
+		getContinueWatching(movies, emptyList()) shouldBe movies
 	}
 
 	test("an unknown view is the library itself") {

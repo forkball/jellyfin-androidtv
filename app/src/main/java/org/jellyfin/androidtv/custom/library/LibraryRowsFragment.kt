@@ -30,6 +30,7 @@ import org.jellyfin.androidtv.custom.home.FeaturedSection
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.browsing.BrowseRowDef
 import org.jellyfin.androidtv.ui.home.HomeFragmentBrowseRowDefRow
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
@@ -48,6 +49,7 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import java.time.LocalDateTime
 import kotlin.time.Duration.Companion.seconds
 
 /** The rows of [LibraryHomeFragment]. */
@@ -58,6 +60,7 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private val dataRefreshService by inject<DataRefreshService>()
 	private val itemLauncher by inject<ItemLauncher>()
 	private val keyProcessor by inject<KeyProcessor>()
+	private val userPreferences by inject<UserPreferences>()
 
 	private val library by lazy { Json.decodeFromString<BaseItemDto>(requireNotNull(arguments?.getString(Extras.Folder))) }
 	private val featured by lazy { FeaturedSection(this, library) }
@@ -65,7 +68,13 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private val cardPresenter = CardPresenter()
 	@Suppress("UNCHECKED_CAST")
 	private val rowsAdapter get() = adapter as MutableObjectAdapter<Row>
-	private val recent by lazy { TitlesRow(getString(R.string.custom_recently_watched), cardPresenter, rowsAdapter) { loadRecentlyWatched(api, library) } }
+	private val continueWatching by lazy {
+		TitlesRow(getString(R.string.lbl_continue_watching), cardPresenter, rowsAdapter) {
+			// The same limit as the next up row on Home
+			val maxDays = userPreferences[UserPreferences.homeNextUpMaxDays].takeIf { it > 0 }
+			loadContinueWatching(api, library, maxDays?.let { LocalDateTime.now().minusDays(it.toLong()) })
+		}
+	}
 	private val watchlist by lazy { TitlesRow(getString(R.string.custom_watchlist), cardPresenter, rowsAdapter) { loadWatchlist(api, library) } }
 
 	private var currentItem: BaseRowItem? = null
@@ -83,12 +92,12 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 
 		lifecycleScope.launch {
 			val featuredItems = async { featured.load() }
-			val recentItems = async { recent.load() }
+			val continueItems = async { continueWatching.load() }
 			val watchlistItems = async { watchlist.load() }
 			val genres = async { loadGenres() }
 
 			featured.show(featuredItems.await())
-			showTitles(recentItems.await(), watchlistItems.await())
+			showTitles(continueItems.await(), watchlistItems.await())
 			addRow(getString(R.string.lbl_latest), createRecentlyAddedRequest(library), ChangeTriggerType.LibraryUpdated)
 			for (genre in genres.await()) addRow(genre.name.orEmpty(), createGenreRequest(library, genre))
 		}
@@ -112,10 +121,10 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter)
 	}
 
-	private fun showTitles(recentItems: List<BaseItemDto>?, watchlistItems: List<BaseItemDto>?) {
+	private fun showTitles(continueItems: List<BaseItemDto>?, watchlistItems: List<BaseItemDto>?) {
 		var position = if (featured.isShown) 1 else 0
-		recent.show(requireContext(), recentItems, position)
-		if (recent.isShown) position++
+		continueWatching.show(requireContext(), continueItems, position)
+		if (continueWatching.isShown) position++
 		watchlist.show(requireContext(), watchlistItems, position)
 	}
 
@@ -179,7 +188,7 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			// Give the server a moment to save what was just watched
 			delay(REFRESH_DELAY)
 			featured.refresh()
-			showTitles(recent.load(), watchlist.load())
+			showTitles(continueWatching.load(), watchlist.load())
 			for (index in 0 until rowsAdapter.size()) {
 				((rowsAdapter.get(index) as? ListRow)?.adapter as? ItemRowAdapter)?.takeIf { it.queryType == QueryType.Items }?.ReRetrieveIfNeeded()
 			}

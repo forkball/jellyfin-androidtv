@@ -131,10 +131,10 @@ adb shell input keyevent DPAD_UP; sleep 2
 adb shell input keyevent DPAD_RIGHT; sleep 2
 shot home-top-bar
 adb shell input keyevent DPAD_CENTER
-wait_for_text "Recently watched"
+wait_for_text "Watchlist"
 sleep 10
 shot library-home-movies
-for row in watched watchlist added genre; do adb shell input keyevent DPAD_DOWN; sleep 3; shot "library-home-movies-$row"; done
+for row in continue watchlist added genre; do adb shell input keyevent DPAD_DOWN; sleep 3; shot "library-home-movies-$row"; done
 for _ in 1 2 3 4; do adb shell input keyevent DPAD_UP; done
 adb shell input keyevent BACK
 wait_for_text "More info"
@@ -145,7 +145,7 @@ sleep 12
 adb shell input keyevent DPAD_UP; sleep 2
 adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
 adb shell input keyevent DPAD_CENTER
-wait_for_text "Recently watched"
+wait_for_text "Continue watching"
 sleep 6
 shot library-home-shows
 adb shell input keyevent DPAD_DOWN; sleep 4

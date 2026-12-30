@@ -66,6 +66,8 @@ call("POST", f"/UserPlayedItems/{movies[7]['Id']}", userId=user)
 for series in items("Series"):
     first = call("GET", f"/Shows/{series['Id']}/Episodes", userId=user)["Items"][0]
     call("POST", f"/UserPlayedItems/{first['Id']}", userId=user)
+# One show has an episode that is not finished, the others continue with the next one
+call("POST", f"/UserItems/{episodes[1]['Id']}/UserData", {"PlaybackPositionTicks": episodes[1]["RunTimeTicks"] * 45 // 100}, userId=user)
 
 for item in (movies[3], movies[6]):
     call("POST", f"/UserFavoriteItems/{item['Id']}", userId=user)

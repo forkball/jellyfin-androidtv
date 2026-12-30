@@ -14,7 +14,6 @@ import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.model.api.BaseItemDto
 import timber.log.Timber
-import java.util.UUID
 
 /** A row with a short list of titles. It appears when it gets its first title, and goes away when the last one is gone. */
 class TitlesRow(
@@ -24,7 +23,7 @@ class TitlesRow(
 	private val loadTitles: suspend () -> List<BaseItemDto>,
 ) {
 	private var row: ListRow? = null
-	private var ids = emptyList<UUID>()
+	private var titles = emptyList<BaseItemDto>()
 	val isShown get() = row != null
 
 	/** Gets the titles, or null when that failed. */
@@ -37,8 +36,8 @@ class TitlesRow(
 
 	/** Shows the titles. A new row is added at [position]. */
 	fun show(context: Context, items: List<BaseItemDto>?, position: Int) {
-		if (items == null || items.map { it.id } == ids) return
-		ids = items.map { it.id }
+		if (items == null || items == titles) return
+		titles = items
 
 		val current = row
 		if (items.isEmpty()) {
