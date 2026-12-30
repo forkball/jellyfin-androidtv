@@ -84,6 +84,7 @@ import timber.log.Timber;
 
 public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private final static int CHUNK_SIZE_MINIMUM = 25;
+    private final static int EPISODE_NAME_HEIGHT = 52; // in dp, for two lines of text
 
     private String mainTitle;
     // The part of the library to show. Only the library itself remembers its filters and sorting.
@@ -217,7 +218,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
     private void onLibraryPreferencesLoaded(LibraryPreferences preferences) {
         libraryPreferences = preferences;
-        mPosterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
+        mPosterSizeSetting = getPosterSize();
         mImageType = getImageType();
         mGridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
@@ -230,6 +231,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         setAutoCardGridValues();
         binding.statusText.setText(null);
         showGrid();
+    }
+
+    private PosterSize getPosterSize() {
+        // Episodes have their name below the image, which leaves too little space for the image in the smaller sizes
+        if (mView == LibraryView.EPISODES) return PosterSize.X_LARGE;
+        return libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
     }
 
     private ImageType getImageType() {
@@ -633,7 +640,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             return;
         }
 
-        PosterSize posterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
+        PosterSize posterSizeSetting = getPosterSize();
         ImageType imageType = getImageType();
         GridDirection gridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
@@ -677,7 +684,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     private void buildAdapter() {
-        mCardPresenter = new CardPresenter(false, mImageType, mCardHeight, true);
+        int imageHeight = mView == LibraryView.EPISODES ? mCardHeight - EPISODE_NAME_HEIGHT : mCardHeight;
+        mCardPresenter = new CardPresenter(false, mImageType, imageHeight, true);
 
         Timber.d("buildAdapter cardHeight <%s> getCardWidthBy <%s> chunks <%s> type <%s>", mCardHeight, (int) getCardWidthBy(mCardHeight, mImageType, mFolder), mRowDef.getChunkSize(), mRowDef.getQueryType().toString());
 
