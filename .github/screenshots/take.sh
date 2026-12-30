@@ -51,9 +51,9 @@ adb shell input keyevent DPAD_DOWN; sleep 4
 shot home-row-3
 
 open --es ItemId "$(value library)" --ez ItemIsUserView true
-wait_for_text "Iron Meridian"
-sleep 8
-adb shell input keyevent DPAD_RIGHT; sleep 4
+# The titles in the grid are part of the posters, so wait for the status line
+wait_for_text "sorted by"
+sleep 10
 shot library
 
 open --es ItemId "$(value movie)"
