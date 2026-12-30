@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Signs the debug app in to the demo server on a running TV emulator and takes screenshots.
-# Usage: take.sh <apk> <session.json> <output folder> <home|library|details>
+# Signs the app in to the demo server on a running TV emulator and takes screenshots.
+# Usage: take.sh <apk> <debug apk> <session.json> <output folder> <home|library|details>
 set -euo pipefail
 
-apk=$1 session=$2 out=$3 part=$4
+apk=$1 debug_apk=$2 session=$3 out=$4 part=$5
 app=org.jellyfin.androidtv.debug
 start=$app/org.jellyfin.androidtv.ui.startup.StartupActivity
 value() { python3 -c 'import json,sys,uuid; v=json.load(open(sys.argv[1]))[sys.argv[2]]; print(uuid.UUID(v) if sys.argv[3:] else v)' "$session" "$@"; }
 mkdir -p "$out"
 
-adb install -r -g "$apk"
+# Only the files of the debug version can be written, so sign in with that one first
+adb install -r -g "$debug_apk"
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $scale 0; done
 
 # The app normally writes these two files after signing in
@@ -25,6 +26,7 @@ adb push "$tmp/." /data/local/tmp/signin/
 adb shell chmod -R a+rX /data/local/tmp/signin
 adb shell "run-as $app sh -c 'mkdir -p files shared_prefs && cp /data/local/tmp/signin/authentication_store.json files/ && cp /data/local/tmp/signin/authentication.xml shared_prefs/'"
 adb shell rm -r /data/local/tmp/signin
+adb install -r -g "$apk"
 
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "Saved $1"; }
 open() { adb shell am force-stop $app; adb shell am start -W -n "$start" "$@" > /dev/null; }

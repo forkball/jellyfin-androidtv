@@ -130,6 +130,10 @@ class CardPresenter(
 	}
 }
 
+// Moving text redraws the whole screen, so it waits until scrolling is done and stops after a while
+private const val MARQUEE_ITERATIONS = 3
+private const val MARQUEE_DELAY = 1500
+
 private data class BaseRowItemDisplayConfig(
 	val image: JellyfinImage?,
 	val iconRes: Int,
@@ -349,8 +353,8 @@ private fun CardViewHolderContent(
 						footer = {
 							if (showInfo && title != null) {
 								val focusModifier = if (focused) Modifier.basicMarquee(
-									iterations = Int.MAX_VALUE,
-									initialDelayMillis = 0,
+									iterations = MARQUEE_ITERATIONS,
+									initialDelayMillis = MARQUEE_DELAY,
 								) else Modifier
 
 								Box(
@@ -382,8 +386,8 @@ private fun CardViewHolderContent(
 
 	if (usePreview) {
 		val focusModifier = if (focused) Modifier.basicMarquee(
-			iterations = Int.MAX_VALUE,
-			initialDelayMillis = 0,
+			iterations = MARQUEE_ITERATIONS,
+			initialDelayMillis = MARQUEE_DELAY,
 		) else Modifier
 
 		ItemPreview(
