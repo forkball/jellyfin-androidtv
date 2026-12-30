@@ -10,12 +10,12 @@ import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.sdk.model.api.BaseItemDto
 
 /** Adds the button that opens the other views of a library. */
-fun addLibraryMenu(toolBar: ViewGroup, library: BaseItemDto, current: LibraryView, navigationRepository: NavigationRepository) {
+fun addLibraryMenu(container: ViewGroup, library: BaseItemDto, current: LibraryView, navigationRepository: NavigationRepository) {
 	val views = getLibraryViews(library.collectionType)
 	if (views.isEmpty()) return
 
-	val context = toolBar.context
-	val button = LayoutInflater.from(context).inflate(R.layout.custom_library_menu, toolBar, false) as Button
+	val context = container.context
+	val button = LayoutInflater.from(context).inflate(R.layout.custom_library_menu, container, false) as Button
 	button.setText(current.getLabel(library.collectionType))
 	button.setOnClickListener {
 		val popup = PopupMenu(context, button, Gravity.START)
@@ -35,5 +35,5 @@ fun addLibraryMenu(toolBar: ViewGroup, library: BaseItemDto, current: LibraryVie
 		}
 		popup.show()
 	}
-	toolBar.addView(button)
+	container.addView(button)
 }

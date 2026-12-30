@@ -153,7 +153,7 @@ tap_text() {
     sleep 1
 }
 open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "sorted by"; sleep 6; }
-open_menu() { press UP; press LEFT LEFT LEFT LEFT LEFT LEFT; press CENTER; wait_for_text "Suggestions"; }
+open_menu() { press UP; press CENTER; wait_for_text "Suggestions"; }
 
 open_library library
 open_menu

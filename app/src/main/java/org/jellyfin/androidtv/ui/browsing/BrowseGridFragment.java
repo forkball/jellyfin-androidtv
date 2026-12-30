@@ -146,7 +146,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         // init with some working defaults
         DisplayMetrics display = requireContext().getResources().getDisplayMetrics();
         // top + bottom in dp, elements scale with density so adjust accordingly
-        mGridHeight = Math.round(display.heightPixels / getResources().getDisplayMetrics().density - 130.6f);
+        mGridHeight = Math.round(display.heightPixels / getResources().getDisplayMetrics().density - 140.6f);
         mGridWidth = Math.round(display.widthPixels / getResources().getDisplayMetrics().density);
 
 
@@ -276,9 +276,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         if (mGridViewHolder instanceof HorizontalGridPresenter.ViewHolder) {
             mGridView = ((HorizontalGridPresenter.ViewHolder) mGridViewHolder).getGridView();
             mGridView.setGravity(Gravity.CENTER_VERTICAL);
-            ViewGroup.MarginLayoutParams titleMargin = (ViewGroup.MarginLayoutParams) binding.title.getLayoutParams();
+            ViewGroup.MarginLayoutParams menuMargin = (ViewGroup.MarginLayoutParams) binding.libraryMenu.getLayoutParams();
             ViewGroup.MarginLayoutParams clockMargin = (ViewGroup.MarginLayoutParams) binding.clock.getLayoutParams();
-            mGridView.setPadding(titleMargin.getMarginStart(), mGridPaddingTop, clockMargin.getMarginEnd(), mGridPaddingTop); // prevent initial card cutoffs
+            mGridView.setPadding(menuMargin.getMarginStart(), mGridPaddingTop, clockMargin.getMarginEnd(), mGridPaddingTop); // prevent initial card cutoffs
         } else if (mGridViewHolder instanceof VerticalGridPresenter.ViewHolder) {
             mGridView = ((VerticalGridPresenter.ViewHolder) mGridViewHolder).getGridView();
             mGridView.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -795,7 +795,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         //Add tools
         int size = Utils.convertDpToPixel(requireContext(), 26);
 
-        LibraryMenuKt.addLibraryMenu(binding.toolBar, mFolder, mView, navigationRepository.getValue());
+        LibraryMenuKt.addLibraryMenu(binding.libraryMenu, mFolder, mView, navigationRepository.getValue());
 
         mSortButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
         mSortButton.setImageResource(R.drawable.ic_sort);
