@@ -73,16 +73,34 @@ for item in (movies[3], movies[6]):
     call("POST", f"/UserFavoriteItems/{item['Id']}", userId=user)
 for item in (movies[5], movies[8], movies[10]):
     call("POST", f"/UserItems/{item['Id']}/Rating", userId=user, likes="true")
-call("POST", "/Collections", name="Rainy Day Movies", ids=",".join(m["Id"] for m in movies[:3]))
 
 
 
-def collections():
+def find_collections(**query):
+    return call("GET", "/Items", userId=user, recursive="true", includeItemTypes="BoxSet", **query)["Items"]
+
+
+def create_collection():
+    """The server sometimes loses its first collection, when that is made while it scans. Then it is made again."""
     library = next(v["Id"] for v in call("GET", "/UserViews", userId=user)["Items"] if v["Name"] == "Movies")
-    return call("GET", "/Items", userId=user, recursive="true", includeItemTypes="BoxSet", parentId=library)["Items"]
+    ids = ",".join(m["Id"] for m in movies[:3])
+    for attempt in range(1, 6):
+        existing = find_collections()
+        if existing:
+            call("POST", f"/Collections/{existing[0]['Id']}/Items", ids=ids)
+        else:
+            call("POST", "/Collections", name="Rainy Day Movies", ids=ids)
+        # It has to be there after the scan that this starts
+        time.sleep(5)
+        wait("scan end", lambda: all(t["State"] == "Idle" for t in call("GET", "/ScheduledTasks") if t["Key"] == "RefreshLibrary"))
+        time.sleep(3)
+        if find_collections(parentId=library):
+            return
+        print(f"Attempt {attempt}: no collection in the library, {len(find_collections())} in total", file=sys.stderr)
+    sys.exit("Unable to create the collection")
 
 
-wait("collection", collections)
+create_collection()
 
 info = call("GET", "/System/Info/Public")
 print(json.dumps({
