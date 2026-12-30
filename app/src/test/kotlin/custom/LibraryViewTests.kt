@@ -34,7 +34,6 @@ class LibraryViewTests : FunSpec({
 		fun types(view: LibraryView) = createLibraryViewRequest(shows, view).includeItemTypes.orEmpty()
 
 		types(LibraryView.ITEMS).shouldContainExactly(BaseItemKind.SERIES)
-		types(LibraryView.EPISODES).shouldContainExactly(BaseItemKind.EPISODE)
 		types(LibraryView.COLLECTIONS).shouldContainExactly(BaseItemKind.BOX_SET)
 	}
 
@@ -56,6 +55,6 @@ class LibraryViewTests : FunSpec({
 	test("an unknown view is the library itself") {
 		LibraryView.fromName(null) shouldBe LibraryView.ITEMS
 		LibraryView.fromName("other") shouldBe LibraryView.ITEMS
-		LibraryView.fromName("EPISODES") shouldBe LibraryView.EPISODES
+		LibraryView.fromName("COLLECTIONS") shouldBe LibraryView.COLLECTIONS
 	}
 })

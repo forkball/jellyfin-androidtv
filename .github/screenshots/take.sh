@@ -202,11 +202,6 @@ tap_text "All shows"
 wait_for_text "from 'Shows'"
 sleep 5
 shot library-tv
-open_grid_menu
-tap_text "Episodes"
-wait_for_text "from 'Episodes'"
-sleep 5
-shot menu-episodes
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6

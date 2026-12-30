@@ -24,8 +24,7 @@ enum class LibraryView {
 	HOME,
 	ITEMS,
 	FAVORITES,
-	COLLECTIONS,
-	EPISODES;
+	COLLECTIONS;
 
 	@StringRes
 	fun getLabel(type: CollectionType?) = when (this) {
@@ -33,7 +32,6 @@ enum class LibraryView {
 		ITEMS -> if (type == CollectionType.TVSHOWS) R.string.custom_all_shows else R.string.custom_all_movies
 		FAVORITES -> R.string.lbl_favorites
 		COLLECTIONS -> R.string.lbl_collections
-		EPISODES -> R.string.lbl_episodes
 	}
 
 	/** The text for when there is nothing to show. */
@@ -57,7 +55,7 @@ fun getLibraryViews(type: CollectionType?) = when (type) {
 	)
 
 	CollectionType.TVSHOWS -> listOf(
-		LibraryView.HOME, LibraryView.ITEMS, LibraryView.EPISODES, LibraryView.COLLECTIONS,
+		LibraryView.HOME, LibraryView.ITEMS, LibraryView.COLLECTIONS,
 	)
 
 	else -> emptyList()
@@ -68,7 +66,6 @@ fun getLibraryItemType(type: CollectionType?) = if (type == CollectionType.TVSHO
 /** Creates the request for a view that is shown as a grid of posters. */
 fun createLibraryViewRequest(library: BaseItemDto, view: LibraryView): GetItemsRequest = when (view) {
 	LibraryView.COLLECTIONS -> BrowsingUtils.createCollectionsRequest(library.id).copy(fields = libraryGridFields)
-	LibraryView.EPISODES -> BrowsingUtils.createBrowseGridItemsRequest(library).copy(includeItemTypes = setOf(BaseItemKind.EPISODE))
 	else -> BrowsingUtils.createBrowseGridItemsRequest(library)
 }
 
