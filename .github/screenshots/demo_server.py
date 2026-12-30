@@ -71,4 +71,5 @@ info = call("GET", "/System/Info/Public")
 print(json.dumps({
     "server": info["Id"], "version": info["Version"], "user": user, "token": token,
     "movie": movies[2]["Id"], "series": items("Series")[0]["Id"],
+    "library": next(v["Id"] for v in call("GET", "/UserViews", userId=user)["Items"] if v["Name"] == "Movies"),
 }))

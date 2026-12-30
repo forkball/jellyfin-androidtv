@@ -123,6 +123,12 @@ press LEFT LEFT
 press CENTER; sleep 10
 shot home-play
 
+open --es ItemId "$(value library)" --ez ItemIsUserView true
+# The titles in the grid are part of the posters, so wait for the status line
+wait_for_text "sorted by"
+sleep 10
+shot library
+
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6
