@@ -240,6 +240,20 @@ press DOWN DOWN DOWN; press CENTER
 wait_for_text "No collections yet"
 is_selected "Collections"
 shot empty-collections
+# The buttons on the right are at the same place as on a page with titles
+home_button() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml | grep -oE '<node [^>]*>' | grep 'content-desc="Home"' | grep -oE 'bounds="[^"]*"' | tail -1
+}
+empty=$(home_button)
+press CENTER
+wait_for_text 'text="Browse"'
+press DOWN; press CENTER
+wait_for_text "from 'Movies'"
+sleep 5
+filled=$(home_button)
+echo "Home button on an empty page: $empty, on a page with titles: $filled"
+[ -n "$empty" ] && [ "$empty" = "$filled" ] || { echo "The buttons moved" >&2; exit 1; }
 }
 
 # The pages of titles

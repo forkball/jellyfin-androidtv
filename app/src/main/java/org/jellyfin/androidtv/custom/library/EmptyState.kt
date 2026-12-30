@@ -23,6 +23,9 @@ fun showEmptyState(binding: HorizontalGridBrowseBinding, view: LibraryView, isFi
 	binding.toolBar.isVisible = showFilters
 	binding.statusText.visibility = if (showFilters) View.VISIBLE else View.INVISIBLE
 	if (showFilters) binding.toolBar.requestFocus() else binding.libraryMenu.requestFocus()
+
+	// The clock is placed without its margin when nothing changes after this
+	binding.clock.post { binding.clock.requestLayout() }
 }
 
 fun hideEmptyState(binding: HorizontalGridBrowseBinding) {
