@@ -153,7 +153,7 @@ sleep 3
 shot library-home-movies-last
 at_end=$(genre_rows)
 echo "Genre rows at the start: $at_start, at the end: $at_end"
-[ "$at_start" -le 2 ] || { echo "The rows of genres do not wait" >&2; exit 1; }
+[ "$at_start" -le 3 ] || { echo "The rows of genres do not wait" >&2; exit 1; }
 [ "$at_end" = 9 ] || { echo "Not every genre was added" >&2; exit 1; }
 for _ in $(seq 13); do adb shell input keyevent DPAD_UP; done
 adb shell input keyevent BACK

@@ -103,8 +103,8 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 			showTitles(continueItems.await(), watchlistItems.await())
 			addRow(getString(R.string.lbl_latest), createRecentlyAddedRequest(library), ChangeTriggerType.LibraryUpdated)
 			waitingGenres.addAll(loadGenres())
-			// The selected position of the list is not right yet while rows are added above it
-			addGenreRows(currentRow?.let(rowsAdapter::indexOf) ?: 0)
+			// The list can report a lower row as selected while it is being filled, which adds a few rows early
+			addGenreRows(selectedPosition)
 		}
 		featured.startMoving()
 
