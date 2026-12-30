@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.custom.library
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.Extras
@@ -40,6 +41,21 @@ enum class LibraryView {
 		FAVORITES -> R.string.custom_no_favorites
 		COLLECTIONS -> R.string.custom_no_collections
 		else -> R.string.lbl_no_items
+	}
+
+	/** Tells how to add the first title. */
+	@StringRes
+	fun getEmptyHint() = when (this) {
+		FAVORITES -> R.string.custom_no_favorites_hint
+		COLLECTIONS -> R.string.custom_no_collections_hint
+		else -> null
+	}
+
+	@DrawableRes
+	fun getEmptyIcon() = when (this) {
+		FAVORITES -> R.drawable.ic_heart
+		COLLECTIONS -> R.drawable.ic_folder
+		else -> R.drawable.ic_movie
 	}
 
 	companion object {

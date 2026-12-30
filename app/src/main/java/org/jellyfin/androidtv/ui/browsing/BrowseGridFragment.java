@@ -38,6 +38,7 @@ import org.jellyfin.androidtv.constant.ImageType;
 import org.jellyfin.androidtv.constant.PosterSize;
 import org.jellyfin.androidtv.constant.QueryType;
 import org.jellyfin.androidtv.custom.LibraryGridKt;
+import org.jellyfin.androidtv.custom.library.EmptyStateKt;
 import org.jellyfin.androidtv.custom.library.LibraryMenuKt;
 import org.jellyfin.androidtv.custom.library.LibraryView;
 import org.jellyfin.androidtv.custom.library.LibraryViewKt;
@@ -732,7 +733,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                 if (mAdapter.getItemsLoaded() == 0) {
                     showEmpty();
                 } else if (mGridView != null) {
-                    binding.toolBar.setVisibility(View.VISIBLE);
+                    EmptyStateKt.hideEmptyState(binding);
                     mGridView.setFocusable(true);
                     mGridView.requestFocus();
                 }
@@ -744,24 +745,18 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     private void showEmpty() {
-        // Without a filter to turn off there is nothing to do here, so offer the other views of the library
         FilterOptions filters = mAdapter.getFilters();
-        boolean isFiltered = filters != null && (filters.isUnwatchedOnly() || (filters.isFavoriteOnly() && mView != LibraryView.FAVORITES));
+        boolean hasFilter = filters != null && (filters.isUnwatchedOnly() || (filters.isFavoriteOnly() && mView != LibraryView.FAVORITES));
         boolean hasLetter = mAdapter.getStartLetter() != null && !mAdapter.getStartLetter().isEmpty();
-        if (!isFiltered && !hasLetter && binding.libraryMenu.getChildCount() > 0) {
-            binding.libraryMenu.requestFocus();
-            binding.toolBar.setVisibility(View.GONE);
-        } else {
-            binding.toolBar.setVisibility(View.VISIBLE);
-            binding.toolBar.requestFocus();
-        }
+        EmptyStateKt.showEmptyState(binding, mView, hasFilter || hasLetter);
 
         mGridView.setFocusable(false);
         mHandler.postDelayed(() -> {
-            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) || mAdapter.size() > 0)
                 return;
 
-            binding.title.setText(mView == LibraryView.ITEMS ? mainTitle : getString(mView.getEmptyText()));
+            // The menu already has the name of the page
+            binding.title.setText(binding.libraryMenu.getChildCount() > 0 ? "" : mainTitle);
         }, 500);
     }
 

@@ -14,5 +14,7 @@
     <string name="custom_watchlist_remove" translatable="false">Remove from watchlist</string>
     <string name="custom_watchlist_failed" translatable="false">Unable to change the watchlist</string>
     <string name="custom_no_favorites" translatable="false">No favorites yet</string>
+    <string name="custom_no_favorites_hint" translatable="false">Use the Favorite button on the page of a movie to add it here.</string>
     <string name="custom_no_collections" translatable="false">No collections yet</string>
+    <string name="custom_no_collections_hint" translatable="false">On the website, open the menu of a movie or show and choose Add to collection.</string>
 </resources>
