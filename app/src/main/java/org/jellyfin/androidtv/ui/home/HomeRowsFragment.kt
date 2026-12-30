@@ -120,6 +120,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				.addClassPresenter(FeaturedRow::class.java, featuredRowPresenter)
 		)
 
+		// Keep the selected row on top, so there are no cut off leftovers of the row before it
+		setAlignment(0)
+
 		lifecycleScope.launch(Dispatchers.IO) {
 			val currentUser = withTimeout(30.seconds) {
 				userRepository.currentUser.filterNotNull().first()
@@ -166,6 +169,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 					val row = FeaturedRow(featuredItems)
 					featuredRow = row
 					(adapter as MutableObjectAdapter<Row>).add(0, row)
+					backgroundService.setBackground(row.current)
 				}
 				notificationsRow.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				nowPlaying.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
@@ -329,6 +333,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				currentItem = null
 				currentRow = null
 				backgroundService.setBackground(row.current)
+			} else if (row == null && featuredRow != null) {
+				// Nothing is selected while the rows are loading, keep the artwork of the featured title
+				currentItem = null
 			} else if (item !is BaseRowItem) {
 				currentItem = null
 				//fill in default background

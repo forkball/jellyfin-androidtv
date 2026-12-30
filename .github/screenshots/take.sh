@@ -49,6 +49,8 @@ adb shell input keyevent DPAD_DOWN; sleep 4
 shot home-row-2
 adb shell input keyevent DPAD_DOWN; sleep 4
 shot home-row-3
+adb shell input keyevent DPAD_UP; adb shell input keyevent DPAD_UP; sleep 4
+shot home-up-again
 
 # The top bar opens a library
 open
