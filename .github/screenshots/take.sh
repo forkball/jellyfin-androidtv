@@ -131,7 +131,7 @@ adb shell input keyevent DPAD_UP; sleep 2
 adb shell input keyevent DPAD_RIGHT; sleep 2
 shot home-top-bar
 adb shell input keyevent DPAD_CENTER
-wait_for_text "Watchlist"
+wait_for_text "Continue watching"
 sleep 10
 shot library-home-movies
 for row in continue watchlist added genre; do adb shell input keyevent DPAD_DOWN; sleep 3; shot "library-home-movies-$row"; done

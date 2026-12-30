@@ -24,6 +24,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.ChangeTriggerType
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.constant.Extras
+import org.jellyfin.androidtv.constant.ImageType
 import org.jellyfin.androidtv.constant.QueryType
 import org.jellyfin.androidtv.custom.home.FeaturedRow
 import org.jellyfin.androidtv.custom.home.FeaturedSection
@@ -66,10 +67,12 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 	private val featured by lazy { FeaturedSection(this, library) }
 
 	private val cardPresenter = CardPresenter()
+	// Low enough to show the progress bars before scrolling down
+	private val wideCardPresenter = CardPresenter(true, ImageType.THUMB, WIDE_CARD_HEIGHT)
 	@Suppress("UNCHECKED_CAST")
 	private val rowsAdapter get() = adapter as MutableObjectAdapter<Row>
 	private val continueWatching by lazy {
-		TitlesRow(getString(R.string.lbl_continue_watching), cardPresenter, rowsAdapter) {
+		TitlesRow(getString(R.string.lbl_continue_watching), wideCardPresenter, rowsAdapter, ::WideRowItem) {
 			// The same limit as the next up row on Home
 			val maxDays = userPreferences[UserPreferences.homeNextUpMaxDays].takeIf { it > 0 }
 			loadContinueWatching(api, library, maxDays?.let { LocalDateTime.now().minusDays(it.toLong()) })
@@ -203,6 +206,7 @@ class LibraryRowsFragment : RowsSupportFragment(), View.OnKeyListener {
 
 	private companion object {
 		const val ROW_SIZE = 30
+		const val WIDE_CARD_HEIGHT = 100
 		val REFRESH_DELAY = 1.5.seconds
 	}
 }

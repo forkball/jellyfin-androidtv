@@ -20,6 +20,7 @@ class TitlesRow(
 	private val title: String,
 	private val presenter: Presenter,
 	private val rows: MutableObjectAdapter<Row>,
+	private val createRowItem: (BaseItemDto) -> BaseRowItem = { BaseItemDtoBaseRowItem(it, staticHeight = true) },
 	private val loadTitles: suspend () -> List<BaseItemDto>,
 ) {
 	private var row: ListRow? = null
@@ -46,7 +47,7 @@ class TitlesRow(
 			return
 		}
 
-		val rowItems = items.map { BaseItemDtoBaseRowItem(it, staticHeight = true) }
+		val rowItems = items.map(createRowItem)
 		if (current != null) {
 			// Keep the row itself, so the selected row does not change
 			(current.adapter as ItemRowAdapter).replaceAll(
