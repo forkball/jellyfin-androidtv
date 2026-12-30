@@ -24,13 +24,7 @@ fun addLibraryMenu(container: ViewGroup, library: BaseItemDto, current: LibraryV
 		}
 		popup.menu.setGroupCheckable(0, true, true)
 		popup.setOnMenuItemClickListener { item ->
-			val selected = views[item.itemId]
-			when {
-				selected == current -> Unit
-				// The other views are always opened from the library itself
-				selected == LibraryView.ITEMS -> navigationRepository.goBack()
-				else -> navigationRepository.navigate(getLibraryViewDestination(library, selected), replace = current != LibraryView.ITEMS)
-			}
+			openLibraryView(navigationRepository, library, current, views[item.itemId])
 			true
 		}
 		popup.show()

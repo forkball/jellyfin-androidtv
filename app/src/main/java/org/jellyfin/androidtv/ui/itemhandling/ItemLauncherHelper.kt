@@ -7,6 +7,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.custom.library.LibraryView
+import org.jellyfin.androidtv.custom.library.getLibraryViewDestination
 import org.jellyfin.androidtv.preference.LibraryPreferences
 import org.jellyfin.androidtv.preference.PreferencesRepository
 import org.jellyfin.androidtv.ui.navigation.Destination
@@ -23,11 +25,12 @@ import java.util.UUID
 
 object ItemLauncherHelper {
 	@JvmStatic
-	fun launchUserView(context: Context, item: BaseItemDto) {
+	@JvmOverloads
+	fun launchUserView(context: Context, item: BaseItemDto, replace: Boolean = false) {
 		val lifecycleOwner = context as? LifecycleOwner ?: ProcessLifecycleOwner.get()
 		lifecycleOwner.lifecycleScope.launch {
 			val navigationRepository by KoinJavaComponent.inject<NavigationRepository>(NavigationRepository::class.java)
-			navigationRepository.navigate(getUserViewDestination(item))
+			navigationRepository.navigate(getUserViewDestination(item), replace)
 		}
 	}
 
@@ -36,7 +39,7 @@ object ItemLauncherHelper {
 			val preferencesRepository by KoinJavaComponent.inject<PreferencesRepository>(PreferencesRepository::class.java)
 			val preferences = preferencesRepository.loadLibraryPreferences(requireNotNull(item.displayPreferencesId))
 			if (preferences[LibraryPreferences.enableSmartScreen]) Destinations.librarySmartScreen(item)
-			else Destinations.libraryBrowser(item, null)
+			else getLibraryViewDestination(item, LibraryView.HOME)
 		}
 
 		CollectionType.MUSIC, CollectionType.LIVETV -> Destinations.librarySmartScreen(item)

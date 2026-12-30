@@ -21,9 +21,9 @@ private fun library(type: CollectionType) = BaseItemDto(
 )
 
 class LibraryViewTests : FunSpec({
-	test("only movies and shows have a menu, and it starts with the library itself") {
-		getLibraryViews(CollectionType.MOVIES).first() shouldBe LibraryView.ITEMS
-		getLibraryViews(CollectionType.TVSHOWS).first() shouldBe LibraryView.ITEMS
+	test("only movies and shows have a menu, and it starts with the first page") {
+		getLibraryViews(CollectionType.MOVIES).first() shouldBe LibraryView.HOME
+		getLibraryViews(CollectionType.TVSHOWS).first() shouldBe LibraryView.HOME
 		getLibraryViews(CollectionType.MUSIC).shouldBeEmpty()
 		getLibraryViews(null).shouldBeEmpty()
 	}
@@ -35,7 +35,6 @@ class LibraryViewTests : FunSpec({
 		types(LibraryView.ITEMS).shouldContainExactly(BaseItemKind.SERIES)
 		types(LibraryView.EPISODES).shouldContainExactly(BaseItemKind.EPISODE)
 		types(LibraryView.COLLECTIONS).shouldContainExactly(BaseItemKind.BOX_SET)
-		types(LibraryView.PLAYLISTS).shouldContainExactly(BaseItemKind.PLAYLIST)
 	}
 
 	test("an unknown view is the library itself") {

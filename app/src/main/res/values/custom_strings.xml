@@ -6,9 +6,9 @@
     <string name="custom_more_info" translatable="false">More info</string>
     <string name="custom_previous_title" translatable="false">Previous title</string>
     <string name="custom_next_title" translatable="false">Next title</string>
-    <string name="custom_shows" translatable="false">Shows</string>
+    <string name="custom_all_movies" translatable="false">All movies</string>
+    <string name="custom_all_shows" translatable="false">All shows</string>
     <string name="custom_suggestions" translatable="false">Suggestions</string>
     <string name="custom_no_favorites" translatable="false">No favorites yet</string>
     <string name="custom_no_collections" translatable="false">No collections yet</string>
-    <string name="custom_no_playlists" translatable="false">No playlists yet</string>
 </resources>

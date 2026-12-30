@@ -60,9 +60,9 @@ adb shell input keyevent DPAD_UP; sleep 2
 adb shell input keyevent DPAD_RIGHT; sleep 2
 shot home-top-bar
 adb shell input keyevent DPAD_CENTER
-wait_for_text "sorted by"
+wait_for_text 'text="Action"'
 sleep 10
-shot library
+shot library-home-movies
 adb shell input keyevent BACK
 wait_for_text "More info"
 
@@ -72,9 +72,11 @@ sleep 12
 adb shell input keyevent DPAD_UP; sleep 2
 adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
 adb shell input keyevent DPAD_CENTER
-wait_for_text "from 'Shows'"
+wait_for_text 'text="Drama"'
 sleep 6
-shot library-tv
+shot library-home-shows
+adb shell input keyevent DPAD_DOWN; sleep 4
+shot library-home-shows-row
 
 press() { for key in "$@"; do adb shell input keyevent "DPAD_$key"; done; sleep 1; }
 
@@ -138,11 +140,6 @@ press LEFT LEFT
 press CENTER; sleep 10
 shot home-play
 
-open --es ItemId "$(value library)" --ez ItemIsUserView true
-# The titles in the grid are part of the posters, so wait for the status line
-wait_for_text "sorted by"
-sleep 10
-shot library
 
 # The menu of a library. Opens it with the remote, and taps the entries by their name
 tap_text() {
@@ -152,47 +149,61 @@ tap_text() {
     adb shell input tap $spot
     sleep 1
 }
-open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "sorted by"; sleep 6; }
-open_menu() { press UP; press CENTER; wait_for_text "Suggestions"; }
+# Opens the first page of a library, and its menu in the top bar
+open_library() { open --es ItemId "$(value "$1")" --ez ItemIsUserView true; wait_for_text "More info"; sleep 6; }
+open_top_menu() {
+    press UP
+    if [ "$1" = shows ]; then press RIGHT RIGHT; else press RIGHT; fi
+    press CENTER
+    wait_for_text "Suggestions"
+}
+# Opens the menu of a grid from the poster on the left
+open_grid_menu() { press UP; press CENTER; wait_for_text "Suggestions"; }
 
 open_library library
-open_menu
+open_top_menu movies
 shot menu-movies
-press DOWN DOWN; press CENTER
-wait_for_text "Favorites from"
-sleep 5
-shot menu-favorites
-tap_text "Favorites"
-wait_for_text "Suggestions"
+press DOWN; press CENTER
+wait_for_text "from 'Movies'"
+sleep 6
+shot library
+open_grid_menu
+shot menu-grid
 tap_text "Collections"
 wait_for_text "from 'Collections'"
 sleep 5
 shot menu-collections
-tap_text "Collections"
-wait_for_text "Suggestions"
-tap_text "Playlists"
-wait_for_text "No playlists yet"
-shot menu-playlists-empty
-# Back goes to the library, not through every view
+open_grid_menu
+tap_text "Favorites"
+wait_for_text "Favorites from"
+sleep 5
+shot menu-favorites
+# Back goes to the first page, not through every view
 adb shell input keyevent BACK
-wait_for_text "from 'Movies'"
+wait_for_text "More info"
+sleep 3
+shot library-home-after-back
 
-for view in Suggestions Genres; do
-    open_library library
-    open_menu
-    tap_text "$view"
-    sleep 8
-    shot "menu-$(echo "$view" | tr '[:upper:]' '[:lower:]')"
-done
+open_library library
+open_top_menu movies
+tap_text "Suggestions"
+sleep 8
+shot menu-suggestions
+
 open_library shows
-open_menu
+open_top_menu shows
 shot menu-shows
+tap_text "All shows"
+wait_for_text "from 'Shows'"
+sleep 5
+shot library-tv
+open_grid_menu
 tap_text "Episodes"
 wait_for_text "from 'Episodes'"
 sleep 5
 shot menu-episodes
 open_library shows
-open_menu
+open_top_menu shows
 tap_text "Suggestions"
 sleep 8
 shot menu-shows-suggestions

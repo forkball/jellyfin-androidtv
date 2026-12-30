@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
+import org.jellyfin.androidtv.custom.library.LibraryMenuButton
 import org.jellyfin.androidtv.custom.nav.NavLibrariesRepository
 import org.jellyfin.androidtv.ui.NowPlayingComposable
 import org.jellyfin.androidtv.ui.base.Icon
@@ -62,6 +63,7 @@ enum class MainToolbarActiveButton {
 @Composable
 fun MainToolbar(
 	activeButton: MainToolbarActiveButton = MainToolbarActiveButton.None,
+	activeLibrary: BaseItemDto? = null,
 ) {
 	val userRepository = koinInject<UserRepository>()
 	val api = koinInject<ApiClient>()
@@ -80,6 +82,7 @@ fun MainToolbar(
 		userImage = userImage,
 		libraries = libraries,
 		activeButton = activeButton,
+		activeLibrary = activeLibrary,
 	)
 }
 
@@ -88,6 +91,7 @@ private fun MainToolbar(
 	userImage: String? = null,
 	libraries: List<BaseItemDto> = emptyList(),
 	activeButton: MainToolbarActiveButton,
+	activeLibrary: BaseItemDto?,
 ) {
 	val focusRequester = remember { FocusRequester() }
 	val navigationRepository = koinInject<NavigationRepository>()
@@ -158,14 +162,17 @@ private fun MainToolbar(
 						content = { Text(stringResource(R.string.lbl_home)) }
 					)
 					libraries.forEach { library ->
-						Button(
-							onClick = { ItemLauncherHelper.launchUserView(context, library) },
-							content = {
-								// Shows TV libraries as "Television", whatever they are called on the server
-								if (library.collectionType == CollectionType.TVSHOWS) Text(stringResource(R.string.custom_television))
-								else Text(library.name.orEmpty())
-							}
-						)
+						// Shows TV libraries as "Television", whatever they are called on the server
+						val name = if (library.collectionType == CollectionType.TVSHOWS) stringResource(R.string.custom_television) else library.name.orEmpty()
+
+						if (library.id == activeLibrary?.id) {
+							LibraryMenuButton(library, name, activeButtonColors)
+						} else {
+							Button(
+								onClick = { ItemLauncherHelper.launchUserView(context, library, replace = activeLibrary != null) },
+								content = { Text(name) }
+							)
+						}
 					}
 					Button(
 						onClick = {

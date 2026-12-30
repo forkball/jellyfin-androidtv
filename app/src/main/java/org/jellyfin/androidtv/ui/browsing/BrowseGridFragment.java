@@ -155,7 +155,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mFolder = Json.Default.decodeFromString(BaseItemDto.Companion.serializer(), getArguments().getString(Extras.Folder));
         mParentId = mFolder.getId();
         mView = LibraryView.fromName(getArguments().getString(LibraryViewKt.EXTRA_LIBRARY_VIEW));
-        mainTitle = mView == LibraryView.ITEMS ? mFolder.getName() : getString(mView.getLabel(mFolder.getCollectionType()));
+        mainTitle = LibraryViewKt.getLibraryViews(mFolder.getCollectionType()).isEmpty() ? mFolder.getName() : getString(mView.getLabel(mFolder.getCollectionType()));
         mCardFocusScale = getResources().getFraction(R.fraction.card_scale_focus, 1, 1);
 
         sortOptions = new HashMap<>();
@@ -735,7 +735,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             @Override
             public void onResponse() {
                 if (!isActive()) return;
-                setStatusText(mView == LibraryView.FAVORITES ? mFolder.getName() : mainTitle);
+                setStatusText(mView == LibraryView.ITEMS || mView == LibraryView.FAVORITES ? mFolder.getName() : mainTitle);
                 if (mCurrentItem == null) { // don't mess-up pos via loadMoreItemsIfNeeded
                     setItem(null);
                     updateCounter(mAdapter.getTotalItems() > 0 ? 1 : 0);
@@ -828,7 +828,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         binding.toolBar.addView(mSortButton);
 
-        if (mRowDef.getQueryType() == QueryType.Items && mView != LibraryView.COLLECTIONS && mView != LibraryView.PLAYLISTS) {
+        if (mRowDef.getQueryType() == QueryType.Items && mView != LibraryView.COLLECTIONS) {
             mUnwatchedButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
             mUnwatchedButton.setImageResource(R.drawable.ic_unwatch);
             mUnwatchedButton.setActivated(mAdapter.getFilters().isUnwatchedOnly());
