@@ -48,6 +48,15 @@ def art(path, title, size, seed, text=True):
     image.save(path, quality=88)
 
 
+def logo(path, title):
+    """Draws the title on a transparent background, like the logos of real titles."""
+    font = ImageFont.truetype(FONT, 90)
+    left, top, right, bottom = font.getbbox(title.upper())
+    image = Image.new("RGBA", (right - left + 20, bottom - top + 20))
+    ImageDraw.Draw(image).text((10 - left, 10 - top), title.upper(), font=font, fill="white")
+    image.save(path)
+
+
 def nfo(path, kind, **fields):
     body = "".join(f"<{key}>{escape(str(value))}</{key}>" for key, value in fields.items())
     path.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<{kind}>{body}<lockdata>true</lockdata></{kind}>\n')
@@ -69,6 +78,8 @@ def main(root):
             mpaa=["PG", "PG-13", "R"][index % 3], rating=round(6 + index % 4 * .7, 1), criticrating=60 + index * 3)
         art(folder / "poster.jpg", title, (600, 900), title)
         art(folder / "backdrop.jpg", title, (1920, 1080), title, text=False)
+        if index % 2:
+            logo(folder / "logo.png", title)
 
     for title, year, genre in SHOWS:
         folder = root / "shows" / f"{title} ({year})"

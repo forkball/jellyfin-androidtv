@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import androidx.leanback.app.RowsSupportFragment
+import androidx.leanback.widget.ClassPresenterSelector
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
@@ -15,6 +16,7 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -24,11 +26,16 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.constant.HomeSectionType
 import org.jellyfin.androidtv.constant.LiveTvOption
 import org.jellyfin.androidtv.constant.QueryType
+import org.jellyfin.androidtv.custom.home.FeaturedRepository
+import org.jellyfin.androidtv.custom.home.FeaturedRow
+import org.jellyfin.androidtv.custom.home.FeaturedRowPresenter
+import org.jellyfin.androidtv.custom.nav.areAllInNav
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.repository.NotificationsRepository
@@ -51,6 +58,7 @@ import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.androidtv.ui.presentation.PositionableListRowPresenter
 import org.jellyfin.androidtv.util.KeyProcessor
+import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.playback.core.PlaybackManager
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.sockets.subscribe
@@ -75,6 +83,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val navigationRepository by inject<NavigationRepository>()
 	private val itemLauncher by inject<ItemLauncher>()
 	private val keyProcessor by inject<KeyProcessor>()
+	private val featuredRepository by inject<FeaturedRepository>()
+	private val playbackHelper by inject<PlaybackHelper>()
 
 	private val helper by lazy { HomeFragmentHelper(requireContext(), userRepository, userPreferences) }
 
@@ -84,18 +94,39 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private var justLoaded = true
 
 	// Special rows
+	private var featuredRow: FeaturedRow? = null
+	private val featuredRowPresenter by lazy {
+		FeaturedRowPresenter(
+			api = api,
+			onPlay = { item ->
+				lifecycleScope.launch {
+					val id = featuredRepository.getIdToPlay(item)
+					context?.let { playbackHelper.retrieveAndPlay(id, false, it) }
+				}
+			},
+			onOpen = { item -> navigationRepository.navigate(Destinations.itemDetails(item.id)) },
+			onShow = { item -> backgroundService.setBackground(item) },
+		)
+	}
 	private val notificationsRow by lazy { NotificationsHomeFragmentRow(lifecycleScope, notificationsRepository) }
 	private val nowPlaying by lazy { HomeFragmentNowPlayingRow(lifecycleScope, playbackManager, mediaManager) }
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		adapter = MutableObjectAdapter<Row>(PositionableListRowPresenter())
+		adapter = MutableObjectAdapter<Row>(
+			ClassPresenterSelector()
+				.addClassPresenter(ListRow::class.java, PositionableListRowPresenter())
+				.addClassPresenter(FeaturedRow::class.java, featuredRowPresenter)
+		)
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			val currentUser = withTimeout(30.seconds) {
 				userRepository.currentUser.filterNotNull().first()
 			}
+
+			val featured = async { withTimeoutOrNull(FEATURED_TIMEOUT) { featuredRepository.getFeatured() }.orEmpty() }
+			val userViews = userViewsRepository.views.first()
 
 			// Start out with default sections
 			val homesections = userSettingPreferences.activeHomesections
@@ -108,9 +139,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 			// Actually add the sections
 			for (section in homesections) when (section) {
-				HomeSectionType.LATEST_MEDIA -> rows.add(helper.loadRecentlyAdded(userViewsRepository.views.first()))
-				HomeSectionType.LIBRARY_TILES_SMALL -> rows.add(HomeFragmentViewsRow(small = false))
-				HomeSectionType.LIBRARY_BUTTONS -> rows.add(HomeFragmentViewsRow(small = true))
+				HomeSectionType.LATEST_MEDIA -> rows.add(helper.loadRecentlyAdded(userViews))
+				HomeSectionType.LIBRARY_TILES_SMALL -> if (!areAllInNav(userViews)) rows.add(HomeFragmentViewsRow(small = false))
+				HomeSectionType.LIBRARY_BUTTONS -> if (!areAllInNav(userViews)) rows.add(HomeFragmentViewsRow(small = true))
 				HomeSectionType.RESUME -> rows.add(helper.loadResumeVideo())
 				HomeSectionType.RESUME_AUDIO -> rows.add(helper.loadResumeAudio())
 				HomeSectionType.RESUME_BOOK -> Unit // Books are not (yet) supported
@@ -124,11 +155,18 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				HomeSectionType.NONE -> Unit
 			}
 
+			val featuredItems = featured.await()
+
 			// Add sections to layout
 			withContext(Dispatchers.Main) {
 				val cardPresenter = CardPresenter()
 
 				// Add rows in order
+				if (featuredItems.isNotEmpty()) {
+					val row = FeaturedRow(featuredItems)
+					featuredRow = row
+					(adapter as MutableObjectAdapter<Row>).add(0, row)
+				}
 				notificationsRow.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				nowPlaying.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				for (row in rows) row.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
@@ -217,6 +255,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	}
 
 	private fun refreshRows(force: Boolean = false, delayed: Boolean = true) {
+		lifecycleScope.launch {
+			if (delayed) delay(1.5.seconds)
+			refreshFeatured()
+		}
+
 		lifecycleScope.launch(Dispatchers.IO) {
 			if (delayed) delay(1.5.seconds)
 
@@ -226,6 +269,16 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				else rowAdapter?.ReRetrieveIfNeeded()
 			}
 		}
+	}
+
+	private suspend fun refreshFeatured() {
+		val row = featuredRow ?: return
+		val items = featuredRepository.getFeatured()
+		val shownId = row.current.id
+
+		row.update(items)
+		featuredRowPresenter.refresh(row)
+		if (row.current.id != shownId && adapter.get(selectedPosition) === row) backgroundService.setBackground(row.current)
 	}
 
 	private fun refreshCurrentItem() {
@@ -272,7 +325,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			rowViewHolder: RowPresenter.ViewHolder?,
 			row: Row?,
 		) {
-			if (item !is BaseRowItem) {
+			if (row is FeaturedRow) {
+				currentItem = null
+				currentRow = null
+				backgroundService.setBackground(row.current)
+			} else if (item !is BaseRowItem) {
 				currentItem = null
 				//fill in default background
 				backgroundService.clearBackgrounds()
@@ -286,5 +343,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				backgroundService.setBackground(item.baseItem)
 			}
 		}
+	}
+
+	private companion object {
+		// Home should not wait long for the featured titles
+		val FEATURED_TIMEOUT = 4.seconds
 	}
 }

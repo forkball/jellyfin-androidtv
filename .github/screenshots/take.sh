@@ -50,6 +50,39 @@ shot home-row-2
 adb shell input keyevent DPAD_DOWN; sleep 4
 shot home-row-3
 
+# The top bar opens a library
+open
+wait_for_text "Television"
+sleep 12
+adb shell input keyevent DPAD_UP; sleep 2
+adb shell input keyevent DPAD_RIGHT; sleep 2
+shot home-top-bar
+adb shell input keyevent DPAD_CENTER
+wait_for_text "sorted by"
+sleep 10
+shot library
+adb shell input keyevent BACK
+wait_for_text "Show another"
+
+# The buttons of the featured title
+open
+wait_for_text "Show another"
+sleep 12
+adb shell input keyevent DPAD_RIGHT; adb shell input keyevent DPAD_RIGHT; sleep 1
+adb shell input keyevent DPAD_CENTER; sleep 5
+shot home-another
+adb shell input keyevent DPAD_LEFT; sleep 1
+adb shell input keyevent DPAD_CENTER; sleep 8
+shot home-more-info
+adb shell input keyevent BACK
+wait_for_text "Show another"
+sleep 5
+shot home-after-back
+adb shell input keyevent DPAD_LEFT; adb shell input keyevent DPAD_LEFT; sleep 1
+adb shell input keyevent DPAD_CENTER; sleep 10
+shot home-play
+if ! adb shell dumpsys media_session | grep -A 40 "$app" | grep -q "state=PLAYING"; then echo "Note: no playing media session found"; fi
+
 open --es ItemId "$(value movie)"
 wait_for_text "invented story"
 sleep 6
