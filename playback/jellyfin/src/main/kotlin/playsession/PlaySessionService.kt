@@ -13,6 +13,7 @@ import org.jellyfin.playback.core.model.PlayState
 import org.jellyfin.playback.core.model.RepeatMode
 import org.jellyfin.playback.core.plugin.PlayerService
 import org.jellyfin.playback.core.queue.queue
+import org.jellyfin.playback.jellyfin.mediastream.mediaSource
 import org.jellyfin.playback.jellyfin.queue.baseItem
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.playStateApi
@@ -43,7 +44,7 @@ class PlaySessionService(
 						val position = event.position ?: return@onEach
 
 						when (event.state) {
-							PlayState.PLAYING -> onPlayStatePlaying(stream, position)
+							PlayState.PLAYING -> onPlayStatePlaying(stream, position, event.buffering)
 							PlayState.PAUSED -> onPlayStatePaused(stream, position)
 							PlayState.STOPPED, PlayState.ERROR -> sendStreamStop(stream, position)
 						}
@@ -57,11 +58,11 @@ class PlaySessionService(
 			.launchIn(coroutineScope)
 	}
 
-	private suspend fun onPlayStatePlaying(stream: PlayableMediaStream, position: Duration) {
+	private suspend fun onPlayStatePlaying(stream: PlayableMediaStream, position: Duration, buffering: Boolean) {
 		if (lastReportedStream === stream && lastReportedPlayState == PlayState.PAUSED) {
 			lastReportedPlayState = PlayState.PLAYING
 			sendStreamUpdate(stream, position, paused = false)
-		} else {
+		} else if (!buffering) {
 			sendStreamStart(stream, position)
 		}
 	}
@@ -119,6 +120,7 @@ class PlaySessionService(
 			api.playStateApi.reportPlaybackStart(
 				PlaybackStartInfo(
 					itemId = item.id,
+					mediaSourceId = stream.queueEntry.mediaSource?.id,
 					playSessionId = stream.identifier,
 					playlistItemId = item.playlistItemId,
 					canSeek = true,
@@ -148,6 +150,7 @@ class PlaySessionService(
 			api.playStateApi.reportPlaybackProgress(
 				PlaybackProgressInfo(
 					itemId = item.id,
+					mediaSourceId = stream.queueEntry.mediaSource?.id,
 					playSessionId = stream.identifier,
 					playlistItemId = item.playlistItemId,
 					canSeek = true,
@@ -181,6 +184,7 @@ class PlaySessionService(
 			api.playStateApi.reportPlaybackStopped(
 				PlaybackStopInfo(
 					itemId = item.id,
+					mediaSourceId = stream.queueEntry.mediaSource?.id,
 					playSessionId = stream.identifier,
 					playlistItemId = item.playlistItemId,
 					positionTicks = position.inWholeTicks,
