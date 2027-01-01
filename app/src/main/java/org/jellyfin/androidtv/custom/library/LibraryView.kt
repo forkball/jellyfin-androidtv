@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.custom.library
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.constant.Extras
@@ -24,8 +25,7 @@ enum class LibraryView {
 	HOME,
 	ITEMS,
 	FAVORITES,
-	COLLECTIONS,
-	EPISODES;
+	COLLECTIONS;
 
 	@StringRes
 	fun getLabel(type: CollectionType?) = when (this) {
@@ -33,7 +33,6 @@ enum class LibraryView {
 		ITEMS -> if (type == CollectionType.TVSHOWS) R.string.custom_all_shows else R.string.custom_all_movies
 		FAVORITES -> R.string.lbl_favorites
 		COLLECTIONS -> R.string.lbl_collections
-		EPISODES -> R.string.lbl_episodes
 	}
 
 	/** The text for when there is nothing to show. */
@@ -42,6 +41,21 @@ enum class LibraryView {
 		FAVORITES -> R.string.custom_no_favorites
 		COLLECTIONS -> R.string.custom_no_collections
 		else -> R.string.lbl_no_items
+	}
+
+	/** Tells how to add the first title. */
+	@StringRes
+	fun getEmptyHint() = when (this) {
+		FAVORITES -> R.string.custom_no_favorites_hint
+		COLLECTIONS -> R.string.custom_no_collections_hint
+		else -> null
+	}
+
+	@DrawableRes
+	fun getEmptyIcon() = when (this) {
+		FAVORITES -> R.drawable.ic_heart
+		COLLECTIONS -> R.drawable.ic_folder
+		else -> R.drawable.ic_movie
 	}
 
 	companion object {
@@ -57,7 +71,7 @@ fun getLibraryViews(type: CollectionType?) = when (type) {
 	)
 
 	CollectionType.TVSHOWS -> listOf(
-		LibraryView.HOME, LibraryView.ITEMS, LibraryView.EPISODES, LibraryView.COLLECTIONS,
+		LibraryView.HOME, LibraryView.ITEMS, LibraryView.COLLECTIONS,
 	)
 
 	else -> emptyList()
@@ -68,7 +82,6 @@ fun getLibraryItemType(type: CollectionType?) = if (type == CollectionType.TVSHO
 /** Creates the request for a view that is shown as a grid of posters. */
 fun createLibraryViewRequest(library: BaseItemDto, view: LibraryView): GetItemsRequest = when (view) {
 	LibraryView.COLLECTIONS -> BrowsingUtils.createCollectionsRequest(library.id).copy(fields = libraryGridFields)
-	LibraryView.EPISODES -> BrowsingUtils.createBrowseGridItemsRequest(library).copy(includeItemTypes = setOf(BaseItemKind.EPISODE))
 	else -> BrowsingUtils.createBrowseGridItemsRequest(library)
 }
 
