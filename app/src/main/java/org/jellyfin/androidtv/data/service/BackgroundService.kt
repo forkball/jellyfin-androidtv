@@ -38,6 +38,9 @@ class BackgroundService(
 	companion object {
 		val SLIDESHOW_DURATION = 30.seconds
 		val TRANSITION_DURATION = 800.milliseconds
+
+		// Longer than a scroll to the next row, so loading and fading do not slow that down
+		val CHANGE_DELAY = 400.milliseconds
 	}
 
 	// Async
@@ -48,6 +51,7 @@ class BackgroundService(
 
 	// Current background data
 	private var _backgrounds = emptyList<ImageBitmap>()
+	private var _backdropUrls = emptySet<String>()
 	private var _currentIndex = 0
 	private var _currentBackground = MutableStateFlow<ImageBitmap?>(null)
 	private var _blurBackground = MutableStateFlow(false)
@@ -107,12 +111,16 @@ class BackgroundService(
 
 		// Cancel current loading job
 		loadBackgroundsJob?.cancel()
+		if (backdropUrls == _backdropUrls && _backgrounds.isNotEmpty()) return
 		loadBackgroundsJob = scope.launch(Dispatchers.IO) {
+			if (_backgrounds.isNotEmpty()) delay(CHANGE_DELAY)
 			_backgrounds = backdropUrls.mapNotNull { url ->
 				imageLoader.execute(
 					request = ImageRequest.Builder(context).data(url).build()
 				).image?.toBitmap()?.asImageBitmap()
 			}
+
+			_backdropUrls = backdropUrls
 
 			// Go to first background
 			_currentIndex = 0

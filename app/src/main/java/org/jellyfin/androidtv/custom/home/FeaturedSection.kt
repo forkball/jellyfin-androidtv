@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.custom.home
 
+import android.annotation.SuppressLint
 import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.widget.BaseGridView
 import androidx.leanback.widget.Row
@@ -102,9 +103,14 @@ class FeaturedSection(
 	}
 
 	/** Keeps the selected row and its title on top, so there are no cut off leftovers of the row before it. */
+	// setExtraLayoutSpace is public on BaseGridView but marked for Leanback's own use; it has no public replacement
+	@SuppressLint("RestrictedApi")
 	fun alignRows() {
-		fragment.setAlignment((ROW_TITLE_HEIGHT * fragment.resources.displayMetrics.density).roundToInt())
+		val density = fragment.resources.displayMetrics.density
+		fragment.setAlignment((ROW_TITLE_HEIGHT * density).roundToInt())
 		fragment.verticalGridView?.windowAlignment = BaseGridView.WINDOW_ALIGN_LOW_EDGE
+		// Prepare the row below the screen before it scrolls into view
+		fragment.verticalGridView?.setExtraLayoutSpace((ROW_HEIGHT * density).roundToInt())
 	}
 
 	private companion object {
@@ -116,5 +122,8 @@ class FeaturedSection(
 
 		// The part of the title in dp that does not fit in the space above the cards
 		const val ROW_TITLE_HEIGHT = 24
+
+		// About the height of a row of posters in dp
+		const val ROW_HEIGHT = 240
 	}
 }

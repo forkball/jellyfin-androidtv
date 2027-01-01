@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.custom.library
 
 import android.view.View
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import org.jellyfin.androidtv.databinding.HorizontalGridBrowseBinding
 
@@ -16,7 +17,7 @@ fun showEmptyState(binding: HorizontalGridBrowseBinding, view: LibraryView, isFi
 	binding.counter.visibility = View.INVISIBLE
 
 	// Without a filter to turn off there is nothing to do here, so offer the other views of the library
-	val hasMenu = binding.libraryMenu.childCount > 0
+	val hasMenu = binding.libraryMenu.isNotEmpty()
 	val showFilters = isFiltered || !hasMenu
 	// The menu already has the name of the page
 	binding.title.visibility = if (hasMenu) View.INVISIBLE else View.VISIBLE

@@ -84,7 +84,19 @@ android {
 
 			buildConfigField("boolean", "DEVELOPMENT", (defaultConfig.versionCode!! < 100).toString())
 		}
+
+		// What we put on our TV. It installs over the debug version, but it is as fast as a release
+		create("tv") {
+			initWith(getByName("debug"))
+			isDebuggable = false
+			isMinifyEnabled = true
+			isShrinkResources = true
+			proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+			matchingFallbacks += "release"
+		}
 	}
+
+	sourceSets.getByName("tv").res.srcDir("src/debug/res")
 
 	lint {
 		lintConfig = file("$rootDir/android-lint.xml")
