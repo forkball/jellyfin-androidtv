@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.custom.home
 
+import android.annotation.SuppressLint
 import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.widget.BaseGridView
 import androidx.leanback.widget.Row
@@ -102,6 +103,8 @@ class FeaturedSection(
 	}
 
 	/** Keeps the selected row and its title on top, so there are no cut off leftovers of the row before it. */
+	// setExtraLayoutSpace is public on BaseGridView but marked for Leanback's own use; it has no public replacement
+	@SuppressLint("RestrictedApi")
 	fun alignRows() {
 		val density = fragment.resources.displayMetrics.density
 		fragment.setAlignment((ROW_TITLE_HEIGHT * density).roundToInt())
